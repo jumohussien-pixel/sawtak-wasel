@@ -499,6 +499,9 @@
     setStatus("جاري تشغيل المايك...", true);
 
     const hasMic = await verifyMicrophoneAccess();
+    if (!isStartingMic) {
+      return;
+    }
     if (!hasMic) {
       isStartingMic = false;
       updateListeningUI(false, "اضغط عشان يبدأ يسمع", "متوقف");
@@ -793,6 +796,9 @@
     }
     fullscreenOverlay.hidden = true;
     document.body.style.overflow = "";
+    if (!panelSpeak.hidden) {
+      btnFullscreen.focus();
+    }
   }
 
   btnFullscreen.addEventListener("click", openFullscreenDisplay);
@@ -804,8 +810,24 @@
   btnFsClose.addEventListener("click", closeFullscreenDisplay);
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !fullscreenOverlay.hidden) {
+    if (fullscreenOverlay.hidden) {
+      return;
+    }
+    if (event.key === "Escape") {
       closeFullscreenDisplay();
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusables = [btnFsSpeak, btnFsClose];
+      const currentIdx = focusables.indexOf(document.activeElement);
+      event.preventDefault();
+      if (event.shiftKey) {
+        const prevIdx = currentIdx <= 0 ? focusables.length - 1 : currentIdx - 1;
+        focusables[prevIdx].focus();
+      } else {
+        const nextIdx = currentIdx === -1 || currentIdx >= focusables.length - 1 ? 0 : currentIdx + 1;
+        focusables[nextIdx].focus();
+      }
     }
   });
 
@@ -814,7 +836,15 @@
     try {
       const saved = window.localStorage.getItem(CUSTOM_STORAGE_KEY);
       const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed)
+        ? parsed
+            .filter(function (item) {
+              return typeof item === "string" && item.trim();
+            })
+            .map(function (item) {
+              return item.trim();
+            })
+        : [];
     } catch (_err) {
       return [];
     }

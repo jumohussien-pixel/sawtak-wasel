@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d2b33">
   <meta name="description" content="صوتك واصل — تطبيق بيساعد الصم والبكم في التواصل اليومي في أي مكان باللهجة المصرية">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="صوتك واصل">
@@ -234,19 +235,19 @@
           <h2 class="section-title">جمل جاهزة بضغطة واحدة</h2>
 
           <div class="category-tabs" role="tablist" aria-label="تصنيفات الأماكن">
-            <button class="cat-btn is-active" type="button" role="tab" aria-selected="true" data-category="hospital">
+            <button class="cat-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="phrases-grid" data-category="hospital">
               مستشفى
             </button>
-            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="shop">
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="shop">
               محل
             </button>
-            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="school">
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="school">
               مدرسة
             </button>
-            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="emergency">
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="emergency">
               طوارئ
             </button>
-            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="custom">
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="custom">
               جُملي
             </button>
           </div>
@@ -259,14 +260,14 @@
               class="custom-phrase-input"
               type="text"
               maxlength="140"
-              placeholder="اكتب جملة بتستخدمها كتير (مثلاً اسمك أو رقم للطوارئ)..."
+              placeholder="اكتب جملة لحفظها (اسمك أو رقم طوارئ)..."
             >
             <button id="btn-add-custom" class="btn btn-accent" type="button">
               حفظ الجملة
             </button>
           </div>
 
-          <div id="phrases-grid" class="phrases-grid" aria-live="polite"></div>
+          <div id="phrases-grid" class="phrases-grid" role="tabpanel" aria-live="polite"></div>
         </div>
       </section>
 

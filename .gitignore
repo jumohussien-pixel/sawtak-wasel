@@ -1,0 +1,45 @@
+# Video & audio media artifacts (demos, recordings, renders)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+videos/
+renders/
+
+# Temporary, debug, and QA capture files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+debug-*.png
+screenshot*.png
+qa-*.png
+tmp/
+temp/
+scratch/
+
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+
+# Dependencies & build caches
+node_modules/
+.wrangler/
+.cache/
+dist/
+build/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

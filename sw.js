@@ -1,5 +1,5 @@
 /* ================= Service Worker لتشغيل التطبيق سريع وأوفلاين ================= */
-const CACHE_NAME = "sawtak-wasel-v4";
+const CACHE_NAME = "sawtak-wasel-v5";
 
 // الملفات الأساسية المطلوبة عشان التطبيق يفتح حتى من غير إنترنت
 const CORE_ASSETS = [
@@ -7,7 +7,9 @@ const CORE_ASSETS = [
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 // عند التثبيت: نحفظ الملفات الأساسية في الكاش

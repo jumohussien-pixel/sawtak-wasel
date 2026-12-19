@@ -8,6 +8,8 @@
   const FONT_STEP = 4;
   const CUSTOM_STORAGE_KEY = "sawtak_wasel_custom_phrases_v1";
   const LANG_STORAGE_KEY = "sawtak_wasel_lang_v1";
+  const FONT_STORAGE_KEY = "sawtak_wasel_font_size_v1";
+  const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
 
   const I18N = {
     en: {
@@ -53,6 +55,7 @@
       speakInputLabel: "Type the sentence you want to speak",
       speakInputPlaceholder: "Type what you want to say here...",
       voiceLabel: "Voice:",
+      voiceSelectAria: "Select speaking voice",
       voiceAuto: "Auto (Best Available)",
       voiceNone: "Default Browser Voice",
       btnSpeak: "Speak",
@@ -131,6 +134,7 @@
         cleared: "Captions cleared",
         demoDone: "Sample demo finished ✓",
         typeFirst: "Type a sentence first to speak it",
+        speaking: "Speaking...",
         noTts: "Voice output is not supported in this browser, but your text is displayed in bold",
         fullscreenEmpty: "Type or pick a phrase first to show it fullscreen",
         customEmptyInput: "Write a phrase first to save it",
@@ -186,6 +190,7 @@
       speakInputLabel: "اكتب الجملة اللي عايز تنطقها",
       speakInputPlaceholder: "اكتب اللي عايز تقوله هنا...",
       voiceLabel: "الصوت:",
+      voiceSelectAria: "اختيار صوت النطق",
       voiceAuto: "تلقائي (أفضل صوت طبيعي)",
       voiceNone: "صوت المتصفح الافتراضي",
       btnSpeak: "انطق",
@@ -264,6 +269,7 @@
         cleared: "تم مسح الكلام",
         demoDone: "خلص المثال الجاهز ✓",
         typeFirst: "اكتب جملة الأول عشان ينطقها",
+        speaking: "جاري النطق...",
         noTts: "المتصفح مش بيدعم النطق الصوتي، بس الكلام ظاهر بخط كبير على الشاشة",
         fullscreenEmpty: "اكتب جملة أو اختار جملة جاهزة الأول عشان نعرضها بملء الشاشة",
         customEmptyInput: "اكتب جملة الأول عشان نحفظها",
@@ -342,7 +348,7 @@
 
   /* ================= 3. حالة التطبيق الحالية ================= */
   let currentLang = loadSavedLang();
-  let fontSize = 40;
+  let fontSize = loadSavedFontSize();
   let finalLines = [];
   let recognition = null;
   let recognitionLang = I18N[currentLang].speechLang;
@@ -355,9 +361,10 @@
   let demoTimer = null;
   let wakeLockSentinel = null;
   let toastTimer = null;
+  let speechCheckTimer = null;
   let activeCategory = "hospital";
   let availableLangVoices = [];
-  let selectedVoiceURI = "auto";
+  let selectedVoiceURI = loadSavedVoice(currentLang);
   let deferredInstallPrompt = null;
   let customPhrases = loadCustomPhrases();
 
@@ -381,6 +388,47 @@
   function saveLang(lang) {
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadSavedFontSize() {
+    try {
+      const raw = parseInt(window.localStorage.getItem(FONT_STORAGE_KEY), 10);
+      if (!isNaN(raw)) {
+        const clamped = Math.min(FONT_MAX, Math.max(FONT_MIN, raw));
+        return Math.round(clamped / FONT_STEP) * FONT_STEP;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return 40;
+  }
+
+  function saveFontSize(size) {
+    try {
+      window.localStorage.setItem(FONT_STORAGE_KEY, String(size));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadSavedVoice(lang) {
+    try {
+      const saved = window.localStorage.getItem(VOICE_STORAGE_PREFIX + lang);
+      if (saved && saved.trim()) {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "auto";
+  }
+
+  function saveVoice(lang, uri) {
+    try {
+      window.localStorage.setItem(VOICE_STORAGE_PREFIX + lang, uri);
     } catch (_err) {
       // تجاهل
     }
@@ -428,6 +476,7 @@
     speakInputLabel.textContent = dict.speakInputLabel;
     speakInput.placeholder = dict.speakInputPlaceholder;
     voiceLabel.textContent = dict.voiceLabel;
+    voiceSelect.setAttribute("aria-label", dict.voiceSelectAria);
     btnSpeakLabel.textContent = dict.btnSpeak;
     btnFullscreen.textContent = dict.btnFullscreen;
     btnSpeakStop.textContent = dict.btnSpeakStop;
@@ -451,8 +500,9 @@
     btnFsClose.textContent = dict.btnFsClose;
 
     recognitionLang = dict.speechLang;
-    selectedVoiceURI = "auto";
+    selectedVoiceURI = loadSavedVoice(currentLang);
     updateListeningUI(false, dict.micHintIdle, dict.statusReady);
+    syncCaptionsEmptyState();
     hideSpeechAlert();
     populateVoiceList();
     renderQuickPhrases(activeCategory);
@@ -540,6 +590,7 @@
   btnFontDown.addEventListener("click", function () {
     if (fontSize > FONT_MIN) {
       fontSize = Math.max(FONT_MIN, fontSize - FONT_STEP);
+      saveFontSize(fontSize);
       applyFontSize();
     }
   });
@@ -547,6 +598,7 @@
   btnFontUp.addEventListener("click", function () {
     if (fontSize < FONT_MAX) {
       fontSize = Math.min(FONT_MAX, fontSize + FONT_STEP);
+      saveFontSize(fontSize);
       applyFontSize();
     }
   });
@@ -619,6 +671,11 @@
   });
 
   /* ================= 9. عرض الجمل في لوحة «اسمع واكتب» ================= */
+  function syncCaptionsEmptyState() {
+    const hasInterim = interimCaptionEl.textContent.trim().length > 0;
+    captionsEmpty.hidden = finalLines.length > 0 || hasInterim;
+  }
+
   function appendFinalLine(text) {
     const cleanText = text.trim();
     if (!cleanText) {
@@ -629,6 +686,7 @@
 
     const lineEl = document.createElement("p");
     lineEl.className = "caption-final";
+    lineEl.setAttribute("dir", "auto");
     lineEl.textContent = cleanText;
     finalCaptionsEl.appendChild(lineEl);
 
@@ -637,10 +695,8 @@
 
   function setInterimText(text) {
     const cleanText = text.trim();
-    if (cleanText) {
-      captionsEmpty.hidden = true;
-    }
     interimCaptionEl.textContent = cleanText;
+    syncCaptionsEmptyState();
     scrollCaptionsToBottom();
   }
 
@@ -1059,23 +1115,55 @@
     }
   }
 
-  function getChosenVoice() {
-    if (availableLangVoices.length === 0) {
-      populateVoiceList();
-    }
-    if (selectedVoiceURI !== "auto") {
-      const exact = availableLangVoices.find(function (v) {
+  function getChosenVoice(targetLang) {
+    const desiredLang = targetLang || currentLang;
+    const allVoices =
+      "speechSynthesis" in window ? window.speechSynthesis.getVoices() || [] : [];
+    const prefix = desiredLang === "ar" ? "ar" : "en";
+    const rankedVoices = allVoices
+      .filter(function (v) {
+        return v.lang && v.lang.toLowerCase().startsWith(prefix);
+      })
+      .sort(function (a, b) {
+        return scoreVoice(b, desiredLang) - scoreVoice(a, desiredLang);
+      });
+
+    if (desiredLang === currentLang && selectedVoiceURI !== "auto") {
+      const exact = rankedVoices.find(function (v) {
         return (v.voiceURI || v.name) === selectedVoiceURI;
       });
       if (exact) {
         return exact;
       }
     }
-    return availableLangVoices[0] || null;
+
+    const savedForLang = loadSavedVoice(desiredLang);
+    if (savedForLang !== "auto") {
+      const savedMatch = rankedVoices.find(function (v) {
+        return (v.voiceURI || v.name) === savedForLang;
+      });
+      if (savedMatch) {
+        return savedMatch;
+      }
+    }
+
+    return rankedVoices[0] || null;
+  }
+
+  // كشف لغة النص المكتوب تلقائياً لمنع قراءة الإنجليزي بصوت عربي أو العكس
+  function detectTextLang(text) {
+    if (/[\u0600-\u06FF]/.test(text)) {
+      return "ar";
+    }
+    if (/[A-Za-z]/.test(text)) {
+      return "en";
+    }
+    return currentLang;
   }
 
   voiceSelect.addEventListener("change", function () {
     selectedVoiceURI = voiceSelect.value || "auto";
+    saveVoice(currentLang, selectedVoiceURI);
   });
 
   if ("speechSynthesis" in window) {
@@ -1096,6 +1184,7 @@
   }
 
   function stopSpeakingVoice() {
+    clearTimeout(speechCheckTimer);
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -1114,7 +1203,7 @@
     return "";
   }
 
-  function speakText(rawText) {
+  function speakText(rawText, fromFullscreen) {
     const cleanText = rawText.trim();
     if (!cleanText) {
       showToast(t().toasts.typeFirst);
@@ -1129,12 +1218,17 @@
       return;
     }
 
+    clearTimeout(speechCheckTimer);
     window.speechSynthesis.cancel();
 
+    const detectedLang = detectTextLang(cleanText);
+    const chosenVoice = getChosenVoice(detectedLang);
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    const chosenVoice = getChosenVoice();
-    utterance.lang = chosenVoice && chosenVoice.lang ? chosenVoice.lang : t().speechLang;
-    utterance.rate = currentLang === "ar" ? 0.94 : 0.98;
+    utterance.lang =
+      chosenVoice && chosenVoice.lang
+        ? chosenVoice.lang
+        : I18N[detectedLang].speechLang;
+    utterance.rate = detectedLang === "ar" ? 0.94 : 0.98;
     utterance.pitch = 1;
 
     if (chosenVoice) {
@@ -1142,21 +1236,39 @@
     }
 
     utterance.onstart = function () {
+      clearTimeout(speechCheckTimer);
       speakDisplay.classList.add("is-speaking");
       btnSpeakStop.disabled = false;
     };
 
     utterance.onend = function () {
+      clearTimeout(speechCheckTimer);
       speakDisplay.classList.remove("is-speaking");
       btnSpeakStop.disabled = true;
     };
 
     utterance.onerror = function () {
+      clearTimeout(speechCheckTimer);
       speakDisplay.classList.remove("is-speaking");
       btnSpeakStop.disabled = true;
     };
 
     window.speechSynthesis.speak(utterance);
+
+    // تفعيل زر إيقاف الصوت فوراً لو النطق دخل في قائمة الانتظار قبل حدث onstart
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      speakDisplay.classList.add("is-speaking");
+      btnSpeakStop.disabled = false;
+      if (fromFullscreen) {
+        showToast(t().toasts.speaking);
+      }
+      speechCheckTimer = setTimeout(function () {
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          speakDisplay.classList.remove("is-speaking");
+          btnSpeakStop.disabled = true;
+        }
+      }, 1500);
+    }
   }
 
   btnSpeak.addEventListener("click", function () {
@@ -1212,7 +1324,7 @@
   btnFullscreen.addEventListener("click", openFullscreenDisplay);
 
   btnFsSpeak.addEventListener("click", function () {
-    speakText(fullscreenText.textContent);
+    speakText(fullscreenText.textContent, true);
   });
 
   btnFsClose.addEventListener("click", closeFullscreenDisplay);
@@ -1313,6 +1425,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "phrase-btn";
+      btn.setAttribute("dir", "auto");
       btn.textContent = phrase;
 
       btn.addEventListener("click", function () {

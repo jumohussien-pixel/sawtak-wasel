@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!-- صفحة عرض فيديو المسابقة مباشرة داخل المتصفح بدقة 1080p -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d2b33">
+  <title>Sawtak Wasel — 1080p English Demo Video</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #0d2b33;
+      --surface: #123943;
+      --panel: #071a20;
+      --primary: #0e7c86;
+      --accent: #f2a541;
+      --text: #f8fbfc;
+      --muted: #b0cfd5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 40px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1020px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+    p.sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      text-decoration: none;
+      border: 1.5px solid transparent;
+    }
+    .btn-accent {
+      background: var(--accent);
+      color: #0d2b33;
+    }
+    .btn-surface {
+      background: var(--surface);
+      color: var(--text);
+      border-color: rgba(14, 124, 134, 0.55);
+    }
+    .player-card {
+      background: var(--panel);
+      border: 2.5px solid var(--accent);
+      border-radius: 20px;
+      padding: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: #000;
+    }
+    .meta {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .meta a {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Sawtak Wasel — Competition Demo Video</h1>
+        <p class="sub">1080p Full HD walkthrough with English voice-over &amp; synced captions (1:21)</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-accent" href="./">Open Live App</a>
+        <a class="btn btn-surface" href="https://github.com/jumohussien-pixel/sawtak-wasel" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </header>
+
+    <div class="player-card">
+      <video controls playsinline preload="metadata" poster="https://cdn.jsdelivr.net/gh/jumohussien-pixel/sawtak-wasel@main/docs/video-thumbnail.png">
+        <source src="https://cdn.jsdelivr.net/gh/jumohussien-pixel/sawtak-wasel@main/sawtak-wasel-demo.mp4" type="video/mp4">
+        Your browser does not support HTML5 video.
+        <a href="https://cdn.jsdelivr.net/gh/jumohussien-pixel/sawtak-wasel@main/sawtak-wasel-demo.mp4">Download the MP4 video</a>.
+      </video>
+    </div>
+
+    <div class="meta">
+      <span>Streamed globally via CDN · Built with pure HTML, CSS &amp; JavaScript</span>
+      <span>
+        <a href="https://cdn.jsdelivr.net/gh/jumohussien-pixel/sawtak-wasel@main/sawtak-wasel-demo.mp4" download="sawtak-wasel-demo.mp4">Download MP4 (3.3 MB)</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jumohussien-pixel/sawtak-wasel/blob/main/sawtak-wasel-demo-en.srt" target="_blank" rel="noopener">English Subtitles (.srt)</a>
+      </span>
+    </div>
+  </div>
+</body>
+</html>

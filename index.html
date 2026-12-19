@@ -12,7 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Sawtak Wasel">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
   <title>Sawtak Wasel — Communicate Anywhere</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
@@ -121,7 +122,7 @@
             Tap the microphone button below to see live speech captions here...
           </p>
           <div id="final-captions" class="final-captions"></div>
-          <p id="interim-caption" class="caption-interim"></p>
+          <p id="interim-caption" class="caption-interim" dir="auto"></p>
         </div>
 
         <!-- شريط التحكم: إيقاف، مسح، نسخ المحادثة، وتكبير/تصغير الخط -->
@@ -197,7 +198,7 @@
           aria-label="Large display message"
           aria-live="polite"
         >
-          <p id="speak-display-text" class="speak-display-text is-placeholder">
+          <p id="speak-display-text" class="speak-display-text is-placeholder" dir="auto">
             Type your message below or tap a quick phrase to show and speak it...
           </p>
         </div>
@@ -209,6 +210,7 @@
             id="speak-input"
             class="speak-input"
             rows="2"
+            dir="auto"
             placeholder="Type what you want to say here..."
           ></textarea>
 
@@ -293,7 +295,7 @@
     hidden
   >
     <div class="fullscreen-card">
-      <p id="fullscreen-text" class="fullscreen-text"></p>
+      <p id="fullscreen-text" class="fullscreen-text" dir="auto"></p>
       <div class="fullscreen-actions">
         <button id="btn-fs-speak" class="btn btn-accent" type="button">
           Speak Again

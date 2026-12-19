@@ -1,0 +1,28 @@
+1
+00:00:00,250 --> 00:00:10,803
+Meet Sawtak Wasel — Your Voice Reaches. A free, instant web app that makes everyday communication effortless for deaf, hard-of-hearing, and non-speaking people.
+
+2
+00:00:11,703 --> 00:00:21,496
+Whether at a hospital, a shop, a school, or in an emergency, communication should never wait for an account, a paid app, or a fast connection.
+
+3
+00:00:22,396 --> 00:00:34,508
+In Listen and Write mode, one tap turns live speech into huge, high-contrast captions from 24 to 72 pixels, with Screen Wake Lock and one-tap conversation copy.
+
+4
+00:00:35,408 --> 00:00:44,915
+In Type and Speak mode, users type any message or tap ready-made phrases organized by place — speaking aloud immediately while displaying the text in bold.
+
+5
+00:00:45,815 --> 00:00:55,053
+Users can save their own daily phrases privately on their device and open a Fullscreen Communication Card — readable from across the room even in noisy places.
+
+6
+00:00:55,953 --> 00:01:08,196
+Built with pure HTML, CSS, and JavaScript, Sawtak Wasel installs like a native mobile app, works offline for Type and Speak, and runs globally over HTTPS.
+
+7
+00:01:09,096 --> 00:01:19,354
+Scan the QR code or visit sawtak-wasel.pages.dev to try it right now on your phone. Sawtak Wasel — because every voice deserves to be heard.
+

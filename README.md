@@ -1,98 +1,95 @@
-# صوتك واصل — Sawtak Wasel
+# Sawtak Wasel («صوتك واصل» — "Your Voice Reaches")
 
-**تواصل أسهل في أي مكان**  
-تطبيق ويب تقدمي (PWA) مجاني وسريع، مُصمَّم لمساعدة الصم وضعاف السمع وغير الناطقين على التواصل اليومي بسهولة وكرامة باللهجة المصرية في أي مكان — في المستشفى، المحل، المدرسة، أو حالات الطوارئ.
+**Effortless two-way communication anywhere — right in your mobile browser.**  
+Sawtak Wasel is a free, zero-dependency, mobile-first **Progressive Web App (PWA)** designed to help deaf, hard-of-hearing, and non-speaking people communicate clearly in everyday situations — at a hospital, shop, school, or during an emergency.
 
-🌐 **جرّب التطبيق مباشرة الآن:** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
-
----
-
-## المميزات الرئيسية
-
-### 1. شاشة «اسمع واكتب» (تحويل الكلام لنص فوري)
-- **تحويل مباشر للصوت إلى نص باللهجة المصرية (`ar-EG`)** مع تحوّل تلقائي للعربية العامة (`ar`) عند الحاجة عبر Web Speech API.
-- **لوحة عرض عالية التباين وبخط ضخم** مع تحكم فوري في حجم الخط من `24px` حتى `72px` (`أ-` / `أ+`).
-- **استماع مستمر وتنشيط تلقائي** مناسب لمتصفح الموبايل مع حركة موجة صوتية حية توضّح حالة المايكروفون.
-- **منع قفل الشاشة (Screen Wake Lock)** أثناء المحادثة حتى لا تنطفئ الشاشة في منتصف الكلام.
-- **تشخيص ذكي للمايكروفون**: يكتشف حالة HTTPS والأذونات والأجهزة ويقدّم رسائل واضحة بالعربية مع زر نسخ الرابط لفتحه في Google Chrome.
-- **وضع «جرّب مثال جاهز»**: يعرض محادثة تجريبية كلمة بكلمة لتجربة التطبيق فوراً حتى بدون مايكروفون.
-- **نسخ المحادثة ومسحها بضغطة واحدة**.
-
-### 2. شاشة «اكتب وانطق» (تحويل النص لصوت + بطاقة عرض)
-- **نطق عربي واضح (`SpeechSynthesis`)** يختار تلقائياً الصوت المصري (`ar-EG`) أو أقرب صوت عربي متاح، مع أزرار الإيقاف والمسح ودعم الاختصار `Ctrl + Enter`.
-- **جمل جاهزة بضغطة واحدة** مقسّمة حسب الأماكن اليومية:
-  - **مستشفى** (الكشف، الدواء، التحاليل، الحساسية)
-  - **محل** (الأسعار، المقاسات، الدفع)
-  - **مدرسة** (طلب إعادة الشرح بهدوء أو الكتابة على السبورة)
-  - **طوارئ** (طلب مساعدة عاجلة، الإسعاف، التواصل مع الأهل)
-- **قسم «جُملي» (جمل شخصية محفوظة)**: احفظ جملك المتكررة (مثل اسمك، عنوانك، أو رقم للطوارئ) محلياً على جهازك عبر `localStorage` لتبقى معك دائماً وتعمل بدون إنترنت.
-- **شاشة عرض كاملة (Fullscreen Communication Card)**: تكبّر رسالتك بملء الشاشة بخط ضخم وتباين عالٍ لتُريها بوضوح لمن أمامك في الأماكن المزدحمة، مع زر «انطق تاني».
-
-### 3. يعمل أوفلاين وقابل للتثبيت (PWA)
-- **قابل للتثبيت على الموبايل** كأي تطبيق أصلي عبر Web App Manifest وزر «ثبّت التطبيق».
-- **العمل بدون إنترنت (Service Worker)**: بعد أول فتح، تعمل شاشة «اكتب وانطق» والجمل الجاهزة و«جُملي» وبطاقة الشاشة الكاملة حتى بدون اتصال بالإنترنت.
-
-### 4. إمكانية الوصول والخصوصية
-- **واجهة عربية كاملة من اليمين لليسار (`RTL`)** بتصميم Mobile-First وأزرار كبيرة سهلة اللمس.
-- **ألوان عالية التباين** مريحة للعين وواضحة في الإضاءة المختلفة.
-- **دعم قارئات الشاشة ولوحة المفاتيح** باستخدام ARIA (`tablist`, `tabpanel`, `aria-live`, `role="dialog"`).
-- **خصوصية 100%**: لا يوجد تسجيل دخول، ولا خوادم خارجية، ولا تتبع؛ جميع جملك المحفوظة تبقى على جهازك فقط.
+🌐 **Live HTTPS App (24/7):** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
 
 ---
 
-## التقنيات المستخدمة
+## 🎬 English Demo Video (with English Voice-Over & Captions)
 
-- **HTML5 / CSS3 / Vanilla JavaScript** — بدون أي مكتبات خارجية أو تعقيد بناء (Zero Dependencies) لتحميل فائق السرعة.
-- **Web Speech API** (`SpeechRecognition` & `SpeechSynthesis`) للتحويل المباشر بين الصوت والنص العربي.
-- **Screen Wake Lock API** لمنع قفل الشاشة أثناء الاستماع.
-- **Progressive Web App (PWA)** — `manifest.json` + `sw.js` (استراتيجية Network-First مع Cache Fallback).
-- **LocalStorage** لحفظ الجمل الشخصية محلياً.
-- **Cloudflare Pages** للاستضافة السريعة والآمنة عبر HTTPS.
+Watch or download the full 1080p English competition walkthrough with voice-over and synced English closed captions:
+
+- **Demo Video (`1080p MP4`, English Voice-Over + Captions):** [`sawtak-wasel-demo.mp4`](./sawtak-wasel-demo.mp4)
+- **English Subtitles (`.srt`):** [`sawtak-wasel-demo-en.srt`](./sawtak-wasel-demo-en.srt)
 
 ---
 
-## هيكل المشروع
+## Key Features
+
+### 1. Listen & Write («اسمع واكتب» — Live Speech-to-Text Captions)
+- **Real-time Egyptian Arabic transcription (`ar-EG`)** via the browser Web Speech API, with automatic fallback to general Arabic (`ar`).
+- **Huge, high-contrast live captions** with instant font-size controls from `24px` to `72px` (`أ-` / `أ+`).
+- **Clear visual distinction** between lighter live interim words and bold locked final lines with automatic scrolling.
+- **Screen Wake Lock** keeps the phone screen awake during conversations, paired with a lightweight animated listening wave.
+- **Smart Microphone Diagnostics** detects HTTPS context, browser support, and permissions with clear guidance and a one-tap link copy button for Google Chrome.
+- **Built-in Demo Mode («جرّب مثال جاهز»)** streams realistic sample sentences word-by-word so anyone can test the interface without a microphone.
+- **One-tap Copy Conversation & Clear**.
+
+### 2. Type & Speak («اكتب وانطق» — Text-to-Speech & Fullscreen Card)
+- **Arabic Voice Synthesis (`SpeechSynthesis`)** speaks typed or selected phrases aloud while displaying them in huge bold text (`Ctrl + Enter` shortcut supported).
+- **One-Tap Categorized Quick Phrases** for everyday places:
+  - **Hospital** (appointments, dosage instructions, lab tests, allergies)
+  - **Shop** (prices, sizes, card payment)
+  - **School** (asking to slow down or write key points clearly)
+  - **Emergency** (urgent help, ambulance, family contact)
+- **My Phrases («جُملي»):** Users can save their own frequently used personal phrases (name, medical notes, emergency number) privately on their device via `localStorage` — works offline.
+- **Fullscreen Communication Card («شاشة كاملة»):** Expands the active phrase to full screen in massive high-contrast typography so anyone can read it from across a noisy room, with Replay Voice and keyboard Focus Trap.
+
+### 3. Installable Offline-First PWA & Accessibility
+- **Installable on Mobile:** Includes `manifest.json` and vector `icon.svg` so users can install it to their Home Screen in standalone mode.
+- **Offline Support (`sw.js`):** Service Worker caches core assets so **Type & Speak**, **Quick Phrases**, **My Phrases**, and the **Fullscreen Card** work even in Airplane Mode.
+- **Accessible & Private:** Full RTL interface, WCAG 2.1 AA high-contrast colors (`#0d2b33`, `#0e7c86`, `#f2a541`), ARIA landmarks, zero tracking, zero login, zero backend.
+
+---
+
+## Tech Stack
+
+- **Pure HTML5 + CSS3 + Vanilla JavaScript** — zero external libraries, zero build step, instant load.
+- **Web Speech API** (`SpeechRecognition` & `SpeechSynthesis`).
+- **Screen Wake Lock API**, **Service Worker API**, **Web App Manifest**, and **LocalStorage**.
+- **Cloudflare Pages** for global 24/7 HTTPS hosting.
+
+---
+
+## Project Structure
 
 ```text
 sawtak-wasel/
-├── index.html      # الهيكل الدلالي للشاشات ودعم إمكانية الوصول (RTL + ARIA)
-├── style.css       # التصميم المتجاوب للموبايل والألوان عالية التباين
-├── app.js          # منطق التحويل الصوتي، النطق، الجمل الجاهزة، جُملي، والشاشة الكاملة
-├── manifest.json   # إعدادات تطبيق الويب التقدمي (PWA)
-├── sw.js           # Service Worker للتخزين المؤقت والعمل أوفلاين
-├── icon.svg        # أيقونة التطبيق المتجهية
-└── README.md       # توثيق المشروع
+├── index.html                  # Semantic RTL markup & ARIA accessibility
+├── style.css                   # Mobile-first high-contrast responsive styles
+├── app.js                      # Speech-to-text, TTS, Wake Lock, Custom Phrases, Fullscreen Card
+├── manifest.json               # PWA Web App Manifest
+├── sw.js                       # Offline-first Service Worker
+├── icon.svg                    # Vector app icon
+├── sawtak-wasel-demo.mp4       # 1080p English demo video (voice-over + captions)
+├── sawtak-wasel-demo-en.srt    # Synced English subtitles
+└── README.md                   # Documentation
 ```
 
 ---
 
-## التشغيل المحلي
+## Run Locally
 
-لأن واجهة المايكروفون (`Web Speech API`) تتطلب سياقاً آمناً (`HTTPS` أو `localhost`)، يُفضَّل تشغيل المشروع عبر خادم محلي بسيط وفتحه في **Google Chrome**:
+Because microphone access (`Web Speech API`) requires a secure context (`HTTPS` or `localhost`), serve the folder locally and open it in **Google Chrome**:
 
 ```bash
-# باستخدام Python
+# Using Python
 python -m http.server 8080
 
-# أو باستخدام Node.js
+# Or using Node.js
 npx serve .
 ```
 
-ثم افتح في المتصفح:
-
-```text
-http://localhost:8080
-```
-
-> **ملاحظة:** تعمل ميزة «اسمع واكتب» بأفضل كفاءة على **Google Chrome** مع السماح بإذن المايكروفون واتصال بالإنترنت، بينما تعمل شاشة «اكتب وانطق» والجمل الجاهزة والشاشة الكاملة على جميع المتصفحات الحديثة وحتى بدون إنترنت.
+Then open `http://localhost:8080`.
 
 ---
 
-## English Overview
+## نبذة بالعربية — صوتك واصل
 
-**Sawtak Wasel («صوتك واصل»)** is a lightweight, zero-dependency, mobile-first Progressive Web App (PWA) built to bridge everyday communication for deaf, hard-of-hearing, and non-speaking people in **Egyptian Arabic (`ar-EG`)**.
+**«صوتك واصل»** تطبيق ويب تقدمي (PWA) مجاني وسريع بيساعد الصم وضعاف السمع وغير الناطقين على التواصل اليومي باللهجة المصرية في أي مكان (مستشفى، محل، مدرسة، طوارئ) بدون تسجيل دخول أو خوادم خارجية.
 
-- **Live Demo:** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
-- **Listen & Transcribe («اسمع واكتب»):** Real-time Arabic speech-to-text with adjustable large high-contrast captions (`24px`–`72px`), Screen Wake Lock, smart microphone diagnostics, conversation copy, and an offline word-by-word Demo Mode.
-- **Type & Speak («اكتب وانطق»):** Egyptian Arabic text-to-speech, categorized one-tap Quick Phrases (Hospital, Shop, School, Emergency), locally saved Custom Phrases («جُملي»), and a high-contrast Fullscreen Communication Card.
-- **Offline-Ready & Private:** Installable PWA powered by a Service Worker (`sw.js`) with 100% client-side storage — no accounts, no tracking, no backend required.
+- **الرابط المباشر:** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
+- **شاشة «اسمع واكتب»:** تحويل مباشر للصوت لنص كبير (`24px`–`72px`) مع منع قفل الشاشة ونسخ المحادثة والمثال الجاهز.
+- **شاشة «اكتب وانطق»:** نطق عربي وجمل جاهزة مصنفة حسب المكان، وقسم «جُملي» المحفوظ على الجهاز، وبطاقة «شاشة كاملة» — وتعمل بالكامل بدون إنترنت بعد أول فتح.

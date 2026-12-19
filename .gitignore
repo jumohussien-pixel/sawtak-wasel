@@ -1,5 +1,6 @@
-# Video & audio media artifacts (demos, recordings, renders)
+# Video & audio media artifacts (keep only the official English competition demo video)
 *.mp4
+!sawtak-wasel-demo.mp4
 *.mov
 *.avi
 *.mkv

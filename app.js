@@ -9,6 +9,9 @@
   const CUSTOM_STORAGE_KEY = "sawtak_wasel_custom_phrases_v1";
   const LANG_STORAGE_KEY = "sawtak_wasel_lang_v1";
   const FONT_STORAGE_KEY = "sawtak_wasel_font_size_v1";
+  const TAB_STORAGE_KEY = "sawtak_wasel_tab_v1";
+  const CATEGORY_STORAGE_KEY = "sawtak_wasel_category_v1";
+  const GENDER_STORAGE_KEY = "sawtak_wasel_ar_gender_v1";
   const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
 
   const I18N = {
@@ -37,6 +40,7 @@
       controlsAria: "Caption controls",
       btnStop: "Stop",
       btnClear: "Clear",
+      btnClearConfirm: "Confirm?",
       btnCopy: "Copy Chat",
       fontControlsAria: "Font size controls",
       fontDownText: "A-",
@@ -44,10 +48,13 @@
       fontUpText: "A+",
       fontUpAria: "Increase font size",
       micAria: "Start listening with microphone",
+      micAriaListening: "Stop listening with microphone",
       micHintIdle: "Tap to start listening",
       micHintListening: "Tap again to stop",
       micHintStarting: "Starting mic...",
       micHintDemo: "Sample demo running...",
+      micPrivacyNote: "Privacy: Speech recognition runs through your browser; this app never records or stores your audio.",
+      emergencyNote: "Note: These phrases help you communicate with people nearby and do not place an emergency call.",
       btnDemo: "Try Sample Demo",
       btnCopyUrl: "Copy Link for Chrome",
       speakDisplayAria: "Large display message",
@@ -55,8 +62,8 @@
       speakInputLabel: "Type the sentence you want to speak",
       speakInputPlaceholder: "Type what you want to say here...",
       voiceLabel: "Voice:",
-      voiceSelectAria: "Select speaking voice",
-      voiceAuto: "Auto (Best Available)",
+      voiceSelectAria: "Select English speaking voice",
+      voiceAuto: "Auto",
       voiceNone: "Default Browser Voice",
       btnSpeak: "Speak",
       btnFullscreen: "Fullscreen",
@@ -75,6 +82,8 @@
       btnAddCustom: "Save Phrase",
       customEmpty: "No saved phrases yet — type a sentence above (like your name or emergency contact) and tap Save Phrase. Works offline too.",
       deletePhraseAria: "Delete phrase",
+      deletePhraseConfirm: "Delete?",
+      confirmDeletePhraseAria: "Tap again to confirm deleting phrase",
       fullscreenAria: "Fullscreen message display",
       btnFsSpeak: "Speak Again",
       btnFsClose: "Close",
@@ -142,7 +151,12 @@
         customSaved: "Phrase saved on your device ✓",
         customSaveErr: "Could not save phrase to browser storage",
         customDeleted: "Phrase deleted",
+        nothingToClear: "No captions to clear",
+        confirmClear: "Tap Clear again to confirm",
+        confirmDeletePhrase: "Tap Delete again to confirm",
         installed: "Sawtak Wasel installed on your device ✓",
+        alreadyInstalled: "Sawtak Wasel is already installed ✓",
+        installUnavailable: "Direct install is unavailable in this browser. Open your browser menu and choose \"Install App\" or \"Add to Home Screen\".",
         langSwitched: "Switched to English"
       }
     },
@@ -172,6 +186,7 @@
       controlsAria: "أدوات التحكم في الكلام",
       btnStop: "إيقاف",
       btnClear: "مسح",
+      btnClearConfirm: "تأكيد؟",
       btnCopy: "انسخ المحادثة",
       fontControlsAria: "التحكم في حجم الخط",
       fontDownText: "أ-",
@@ -179,10 +194,13 @@
       fontUpText: "أ+",
       fontUpAria: "تكبير الخط",
       micAria: "ابدأ الاستماع بالمايكروفون",
+      micAriaListening: "إيقاف الاستماع بالمايكروفون",
       micHintIdle: "اضغط عشان يبدأ يسمع",
       micHintListening: "اضغط تاني عشان توقف",
       micHintStarting: "جاري تشغيل المايك...",
       micHintDemo: "المثال الجاهز شغّال...",
+      micPrivacyNote: "الخصوصية: التعرف على الصوت يتم عبر متصفحك، والتطبيق لا يسجّل أو يخزّن صوتك.",
+      emergencyNote: "ملحوظة: جمل الطوارئ للتواصل مع اللي حواليك ومش اتصال مباشر بخدمات الإنقاذ.",
       btnDemo: "جرّب مثال جاهز",
       btnCopyUrl: "انسخ الرابط لـ Chrome",
       speakDisplayAria: "النص المعروض بخط كبير",
@@ -190,8 +208,8 @@
       speakInputLabel: "اكتب الجملة اللي عايز تنطقها",
       speakInputPlaceholder: "اكتب اللي عايز تقوله هنا...",
       voiceLabel: "الصوت:",
-      voiceSelectAria: "اختيار صوت النطق",
-      voiceAuto: "تلقائي (أفضل صوت طبيعي)",
+      voiceSelectAria: "اختيار صوت النطق العربي",
+      voiceAuto: "تلقائي",
       voiceNone: "صوت المتصفح الافتراضي",
       btnSpeak: "انطق",
       btnFullscreen: "شاشة كاملة",
@@ -210,6 +228,8 @@
       btnAddCustom: "حفظ الجملة",
       customEmpty: "لسه مفيش جمل محفوظة — اكتب جملة فوق (زي اسمك أو رقم للطوارئ) واضغط «حفظ الجملة» عشان تفضل معاك حتى من غير نت.",
       deletePhraseAria: "حذف الجملة",
+      deletePhraseConfirm: "حذف؟",
+      confirmDeletePhraseAria: "اضغط تاني لتأكيد حذف الجملة",
       fullscreenAria: "عرض الجملة بملء الشاشة",
       btnFsSpeak: "انطق تاني",
       btnFsClose: "إغلاق",
@@ -248,6 +268,36 @@
           "اتصل بأهلي على الرقم اللي على موبايلي."
         ]
       },
+      quickPhrasesFem: {
+        hospital: [
+          "أنا مش بسمع كويس، ممكن تكتبلي الكلام من فضلك؟",
+          "عندي ألم هنا وعايزة أكشف عند الدكتور.",
+          "ممكن تشرحلي مواعيد الدواء بالكتابة؟",
+          "محتاجة أعمل التحاليل دي، أروح فين؟",
+          "أنا عندي حساسية من بعض الأدوية."
+        ],
+        shop: [
+          "لو سمحت، بكام الحاجة دي؟",
+          "ممكن تكتبلي السعر على الموبايل؟",
+          "عندك مقاس أو لون تاني من ده؟",
+          "عايزة أدفع بالفيزا لو سمحت.",
+          "شكراً جداً لحضرتك، يومك سعيد."
+        ],
+        school: [
+          "أنا صماء، ممكن نكمل كلامنا بالكتابة أو الإشارة؟",
+          "ممكن تعيد الشرح بهدوء عشان أتابع الكلام؟",
+          "ممكن تكتب النقطة المهمة على السبورة؟",
+          "أنا فهمت الجزء ده، شكراً لحضرتك.",
+          "محتاجة أستأذن لحظة لو سمحت."
+        ],
+        emergency: [
+          "محتاجة مساعدة ضروري لو سمحت!",
+          "أنا صماء ومش بسمع، من فضلك ساعدني.",
+          "اتصل بالإسعاف حالاً لو سمحت.",
+          "أنا تايهة ومحتاجة أعرف الطريق.",
+          "اتصل بأهلي على الرقم اللي على موبايلي."
+        ]
+      },
       alerts: {
         unsupported: "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في متصفح Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز.",
         insecure: "الرابط مفتوح بـ HTTP مش HTTPS، والمتصفح بيقفل المايكروفون غير على رابط آمن (HTTPS أو localhost). افتح الرابط الآمن أو جرّب المثال الجاهز.",
@@ -277,7 +327,12 @@
         customSaved: "تم حفظ الجملة على جهازك ✓",
         customSaveErr: "تعذّر حفظ الجملة في ذاكرة المتصفح",
         customDeleted: "تم حذف الجملة",
+        nothingToClear: "مفيش كلام يتمسح",
+        confirmClear: "اضغط مسح تاني للتأكيد",
+        confirmDeletePhrase: "اضغط حذف تاني للتأكيد",
         installed: "تم تثبيت «صوتك واصل» على جهازك ✓",
+        alreadyInstalled: "«صوتك واصل» متثبّت بالفعل على جهازك ✓",
+        installUnavailable: "التثبيت المباشر مش متاح في المتصفح ده. افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».",
         langSwitched: "تم التبديل للعربية"
       }
     }
@@ -320,6 +375,8 @@
   const btnMic = document.getElementById("btn-mic");
   const micHint = document.getElementById("mic-hint");
   const btnDemo = document.getElementById("btn-demo");
+  const micPrivacyNote = document.getElementById("mic-privacy-note");
+  const emergencyNote = document.getElementById("emergency-note");
 
   const speakDisplay = document.getElementById("speak-display");
   const speakDisplayText = document.getElementById("speak-display-text");
@@ -333,6 +390,9 @@
   const btnSpeakStop = document.getElementById("btn-speak-stop");
   const btnSpeakClear = document.getElementById("btn-speak-clear");
   const quickPhrasesTitle = document.getElementById("quick-phrases-title");
+  const genderToggle = document.getElementById("gender-toggle");
+  const btnGenderM = document.getElementById("btn-gender-m");
+  const btnGenderF = document.getElementById("btn-gender-f");
   const categoryTabsNav = document.getElementById("category-tabs");
   const categoryButtons = document.querySelectorAll(".cat-btn");
   const customPhraseBox = document.getElementById("custom-phrase-box");
@@ -362,7 +422,8 @@
   let wakeLockSentinel = null;
   let toastTimer = null;
   let speechCheckTimer = null;
-  let activeCategory = "hospital";
+  let activeCategory = loadSavedCategory();
+  let arGender = loadSavedGender();
   let availableLangVoices = [];
   let selectedVoiceURI = loadSavedVoice(currentLang);
   let deferredInstallPrompt = null;
@@ -409,6 +470,67 @@
   function saveFontSize(size) {
     try {
       window.localStorage.setItem(FONT_STORAGE_KEY, String(size));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadSavedTab() {
+    try {
+      const saved = window.localStorage.getItem(TAB_STORAGE_KEY);
+      if (saved === "listen" || saved === "speak") {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "listen";
+  }
+
+  function saveTab(mode) {
+    try {
+      window.localStorage.setItem(TAB_STORAGE_KEY, mode);
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadSavedCategory() {
+    const valid = ["hospital", "shop", "school", "emergency", "custom"];
+    try {
+      const saved = window.localStorage.getItem(CATEGORY_STORAGE_KEY);
+      if (valid.indexOf(saved) !== -1) {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "hospital";
+  }
+
+  function saveCategory(category) {
+    try {
+      window.localStorage.setItem(CATEGORY_STORAGE_KEY, category);
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadSavedGender() {
+    try {
+      const saved = window.localStorage.getItem(GENDER_STORAGE_KEY);
+      if (saved === "m" || saved === "f") {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "m";
+  }
+
+  function saveGender(gender) {
+    try {
+      window.localStorage.setItem(GENDER_STORAGE_KEY, gender);
     } catch (_err) {
       // تجاهل
     }
@@ -464,9 +586,14 @@
     btnFontUp.textContent = dict.fontUpText;
     btnFontUp.setAttribute("aria-label", dict.fontUpAria);
 
-    btnMic.setAttribute("aria-label", dict.micAria);
+    btnMic.setAttribute(
+      "aria-label",
+      btnMic.classList.contains("is-listening") ? dict.micAriaListening : dict.micAria
+    );
     btnDemo.textContent = dict.btnDemo;
     btnDemoAlert.textContent = dict.btnDemo;
+    micPrivacyNote.textContent = dict.micPrivacyNote;
+    emergencyNote.textContent = dict.emergencyNote;
     btnCopyUrl.textContent = dict.btnCopyUrl;
 
     speakDisplay.setAttribute("aria-label", dict.speakDisplayAria);
@@ -483,6 +610,8 @@
     btnSpeakClear.textContent = dict.btnClear;
 
     quickPhrasesTitle.textContent = dict.quickPhrasesTitle;
+    genderToggle.hidden = currentLang !== "ar";
+    syncGenderButtonsUI();
     categoryTabsNav.setAttribute("aria-label", dict.categoryTabsAria);
     categoryButtons.forEach(function (catBtn) {
       const key = catBtn.getAttribute("data-category");
@@ -660,6 +789,7 @@
       stopSpeakingVoice();
       closeFullscreenDisplay();
     }
+    saveTab(isListenTab ? "listen" : "speak");
   }
 
   tabListen.addEventListener("click", function () {
@@ -709,14 +839,22 @@
     speechAlert.hidden = true;
   }
 
+  function updateDemoButtonsState() {
+    const busy = Boolean(shouldListen || isListening || isStartingMic || isDemoRunning);
+    btnDemo.disabled = busy;
+    btnDemoAlert.disabled = busy;
+  }
+
   function updateListeningUI(active, hintText, statusText) {
     btnMic.classList.toggle("is-listening", active);
     btnMic.setAttribute("aria-pressed", String(active));
+    btnMic.setAttribute("aria-label", active ? t().micAriaListening : t().micAria);
     captionsPanel.classList.toggle("is-listening", active);
     soundWave.classList.toggle("is-active", active);
     btnStop.disabled = !active;
     micHint.textContent = hintText;
     setStatus(statusText, active);
+    updateDemoButtonsState();
   }
 
   /* ================= 10. تشغيل تحويل الصوت لنص (Web Speech API) ================= */
@@ -877,6 +1015,7 @@
     isStartingMic = true;
     micHint.textContent = dict.micHintStarting;
     setStatus(dict.statusStartingMic, true);
+    updateDemoButtonsState();
 
     const hasMic = await verifyMicrophoneAccess();
     // منع تشغيل المايك لو المستخدم لغى أو بدّل التبويب أثناء فحص الإذن
@@ -954,24 +1093,15 @@
       setInterimText("");
       updateListeningUI(false, t().micHintIdle, t().statusReady);
       releaseWakeLock();
+    } else {
+      updateDemoButtonsState();
     }
   }
 
   function startDemo() {
-    shouldListen = false;
-    isStartingMic = false;
-    clearTimeout(restartTimer);
-    if (recognition) {
-      try {
-        recognition.onend = null;
-        recognition.stop();
-      } catch (_err) {
-        // تجاهل
-      }
-      recognition = null;
+    if (isDemoRunning || shouldListen || isListening || isStartingMic) {
+      return;
     }
-    isListening = false;
-    stopDemo(false);
 
     const sentences = t().demoSentences;
     isDemoRunning = true;
@@ -1015,7 +1145,38 @@
   btnDemoAlert.addEventListener("click", startDemo);
 
   /* ================= 12. مسح الكلام ونسخ المحادثة ================= */
+  let clearConfirmTimer = null;
+  let isClearConfirming = false;
+
+  function resetClearConfirm() {
+    clearTimeout(clearConfirmTimer);
+    clearConfirmTimer = null;
+    isClearConfirming = false;
+    btnClear.textContent = t().btnClear;
+    btnClear.classList.remove("btn-danger");
+    btnClear.classList.add("btn-surface");
+  }
+
   btnClear.addEventListener("click", function () {
+    const hasCaptions =
+      finalLines.length > 0 || interimCaptionEl.textContent.trim().length > 0;
+    if (!hasCaptions && !isDemoRunning) {
+      resetClearConfirm();
+      showToast(t().toasts.nothingToClear);
+      return;
+    }
+
+    if (!isClearConfirming) {
+      isClearConfirming = true;
+      btnClear.textContent = t().btnClearConfirm;
+      btnClear.classList.remove("btn-surface");
+      btnClear.classList.add("btn-danger");
+      showToast(t().toasts.confirmClear);
+      clearConfirmTimer = setTimeout(resetClearConfirm, 4000);
+      return;
+    }
+
+    resetClearConfirm();
     stopDemo(true);
     finalLines = [];
     finalCaptionsEl.innerHTML = "";
@@ -1095,7 +1256,7 @@
     const autoOpt = document.createElement("option");
     autoOpt.value = "auto";
     if (availableLangVoices.length > 0) {
-      autoOpt.textContent = t().voiceAuto + " — " + availableLangVoices[0].name;
+      autoOpt.textContent = t().voiceAuto + ": " + availableLangVoices[0].name;
     } else {
       autoOpt.textContent = t().voiceNone;
     }
@@ -1111,7 +1272,9 @@
     voiceSelect.value = selectedVoiceURI;
     if (voiceSelect.selectedIndex === -1) {
       voiceSelect.value = "auto";
-      selectedVoiceURI = "auto";
+      if (availableLangVoices.length > 0) {
+        selectedVoiceURI = "auto";
+      }
     }
   }
 
@@ -1183,13 +1346,23 @@
     speakDisplay.classList.remove("is-speaking");
   }
 
+  function setSpeakingUI(speaking) {
+    speakDisplay.classList.toggle("is-speaking", speaking);
+    speakDisplay.setAttribute("aria-busy", String(speaking));
+    btnSpeakStop.disabled = !speaking;
+    if (speaking) {
+      setStatus(t().toasts.speaking, true);
+    } else if (!isListening && !isDemoRunning) {
+      setStatus(t().statusReady, false);
+    }
+  }
+
   function stopSpeakingVoice() {
     clearTimeout(speechCheckTimer);
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
-    speakDisplay.classList.remove("is-speaking");
-    btnSpeakStop.disabled = true;
+    setSpeakingUI(false);
   }
 
   function getActiveSpeakText() {
@@ -1235,40 +1408,39 @@
       utterance.voice = chosenVoice;
     }
 
+    let announcedSpeaking = false;
+    function announceSpeakingOnce() {
+      if (!announcedSpeaking) {
+        announcedSpeaking = true;
+        showToast(t().toasts.speaking);
+      }
+    }
+
     utterance.onstart = function () {
       clearTimeout(speechCheckTimer);
-      speakDisplay.classList.add("is-speaking");
-      btnSpeakStop.disabled = false;
+      setSpeakingUI(true);
+      announceSpeakingOnce();
     };
 
     utterance.onend = function () {
       clearTimeout(speechCheckTimer);
-      speakDisplay.classList.remove("is-speaking");
-      btnSpeakStop.disabled = true;
+      setSpeakingUI(false);
     };
 
     utterance.onerror = function () {
       clearTimeout(speechCheckTimer);
-      speakDisplay.classList.remove("is-speaking");
-      btnSpeakStop.disabled = true;
+      setSpeakingUI(false);
     };
 
     window.speechSynthesis.speak(utterance);
 
-    // تفعيل زر إيقاف الصوت فوراً لو النطق دخل في قائمة الانتظار قبل حدث onstart
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-      speakDisplay.classList.add("is-speaking");
-      btnSpeakStop.disabled = false;
-      if (fromFullscreen) {
-        showToast(t().toasts.speaking);
+    setSpeakingUI(true);
+    announceSpeakingOnce();
+    speechCheckTimer = setTimeout(function () {
+      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+        setSpeakingUI(false);
       }
-      speechCheckTimer = setTimeout(function () {
-        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-          speakDisplay.classList.remove("is-speaking");
-          btnSpeakStop.disabled = true;
-        }
-      }, 1500);
-    }
+    }, 1500);
   }
 
   btnSpeak.addEventListener("click", function () {
@@ -1288,6 +1460,15 @@
     });
   });
 
+  speakInput.addEventListener("input", function () {
+    const typed = speakInput.value.trim();
+    if (typed) {
+      showLargeSpeakText(typed);
+    } else {
+      resetSpeakDisplay();
+    }
+  });
+
   speakInput.addEventListener("keydown", function (event) {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
@@ -1296,6 +1477,26 @@
   });
 
   /* ================= 15. شاشة العرض الكاملة للي قدامك (مع Focus Trap) ================= */
+  function fitFullscreenText() {
+    if (fullscreenOverlay.hidden) {
+      return;
+    }
+    const len = fullscreenText.textContent.trim().length;
+    let size = len <= 25 ? 72 : len <= 60 ? 54 : len <= 120 ? 42 : 34;
+    size = Math.min(size, Math.max(30, Math.round(window.innerWidth * 0.14)));
+    const minSize = 18;
+
+    fullscreenText.style.fontSize = size + "px";
+    while (
+      size > minSize &&
+      (fullscreenText.scrollHeight > fullscreenText.clientHeight ||
+        fullscreenText.scrollWidth > fullscreenText.clientWidth)
+    ) {
+      size -= 2;
+      fullscreenText.style.fontSize = size + "px";
+    }
+  }
+
   function openFullscreenDisplay() {
     const text = getActiveSpeakText();
     if (!text) {
@@ -1306,7 +1507,9 @@
     showLargeSpeakText(text);
     fullscreenText.textContent = text;
     fullscreenOverlay.hidden = false;
+    toastEl.classList.add("is-floating");
     document.body.style.overflow = "hidden";
+    fitFullscreenText();
     btnFsClose.focus();
   }
 
@@ -1315,6 +1518,7 @@
       return;
     }
     fullscreenOverlay.hidden = true;
+    toastEl.classList.remove("is-floating");
     document.body.style.overflow = "";
     if (!panelSpeak.hidden) {
       btnFullscreen.focus();
@@ -1328,6 +1532,8 @@
   });
 
   btnFsClose.addEventListener("click", closeFullscreenDisplay);
+
+  window.addEventListener("resize", fitFullscreenText);
 
   document.addEventListener("keydown", function (event) {
     if (fullscreenOverlay.hidden) {
@@ -1409,9 +1615,14 @@
     activeCategory = category;
     const isCustom = category === "custom";
     customPhraseBox.hidden = !isCustom;
+    emergencyNote.hidden = category !== "emergency";
     phrasesGrid.innerHTML = "";
 
-    const list = isCustom ? customPhrases : t().quickPhrases[category] || [];
+    const list = isCustom
+      ? customPhrases
+      : (currentLang === "ar" && arGender === "f" && t().quickPhrasesFem
+          ? t().quickPhrasesFem[category]
+          : t().quickPhrases[category]) || [];
 
     if (isCustom && list.length === 0) {
       const emptyEl = document.createElement("p");
@@ -1447,7 +1658,25 @@
         delBtn.className = "phrase-delete-btn";
         delBtn.setAttribute("aria-label", t().deletePhraseAria);
         delBtn.textContent = "×";
+        let delConfirmTimer = null;
+        let isDelConfirming = false;
+
         delBtn.addEventListener("click", function () {
+          if (!isDelConfirming) {
+            isDelConfirming = true;
+            delBtn.classList.add("is-confirming");
+            delBtn.textContent = t().deletePhraseConfirm;
+            delBtn.setAttribute("aria-label", t().confirmDeletePhraseAria);
+            showToast(t().toasts.confirmDeletePhrase);
+            delConfirmTimer = setTimeout(function () {
+              isDelConfirming = false;
+              delBtn.classList.remove("is-confirming");
+              delBtn.textContent = "×";
+              delBtn.setAttribute("aria-label", t().deletePhraseAria);
+            }, 4000);
+            return;
+          }
+          clearTimeout(delConfirmTimer);
           customPhrases.splice(index, 1);
           saveCustomPhrases();
           renderQuickPhrases("custom");
@@ -1463,14 +1692,36 @@
     });
   }
 
+  function syncGenderButtonsUI() {
+    const isFem = arGender === "f";
+    btnGenderM.classList.toggle("is-active", !isFem);
+    btnGenderM.setAttribute("aria-pressed", String(!isFem));
+    btnGenderF.classList.toggle("is-active", isFem);
+    btnGenderF.setAttribute("aria-pressed", String(isFem));
+  }
+
+  [btnGenderM, btnGenderF].forEach(function (gBtn) {
+    gBtn.addEventListener("click", function () {
+      arGender = gBtn.getAttribute("data-gender") === "f" ? "f" : "m";
+      saveGender(arGender);
+      syncGenderButtonsUI();
+      renderQuickPhrases(activeCategory);
+    });
+  });
+
+  function syncCategoryButtonsUI(category) {
+    categoryButtons.forEach(function (b) {
+      const isCurrent = b.getAttribute("data-category") === category;
+      b.classList.toggle("is-active", isCurrent);
+      b.setAttribute("aria-selected", String(isCurrent));
+    });
+  }
+
   categoryButtons.forEach(function (catBtn) {
     catBtn.addEventListener("click", function () {
       const selectedCat = catBtn.getAttribute("data-category");
-      categoryButtons.forEach(function (b) {
-        const isCurrent = b === catBtn;
-        b.classList.toggle("is-active", isCurrent);
-        b.setAttribute("aria-selected", String(isCurrent));
-      });
+      syncCategoryButtonsUI(selectedCat);
+      saveCategory(selectedCat);
       renderQuickPhrases(selectedCat);
     });
   });
@@ -1479,25 +1730,33 @@
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
     deferredInstallPrompt = event;
-    btnInstall.hidden = false;
+    btnInstall.classList.add("is-ready");
   });
 
   btnInstall.addEventListener("click", async function () {
     if (!deferredInstallPrompt) {
+      const isStandalone =
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+      showToast(isStandalone ? t().toasts.alreadyInstalled : t().toasts.installUnavailable);
       return;
     }
-    deferredInstallPrompt.prompt();
-    try {
-      await deferredInstallPrompt.userChoice;
-    } catch (_err) {
-      // تجاهل
-    }
+    const promptEvent = deferredInstallPrompt;
     deferredInstallPrompt = null;
-    btnInstall.hidden = true;
+    btnInstall.classList.remove("is-ready");
+    try {
+      await promptEvent.prompt();
+      if (promptEvent.userChoice) {
+        await promptEvent.userChoice;
+      }
+    } catch (_err) {
+      showToast(t().toasts.installUnavailable);
+    }
   });
 
   window.addEventListener("appinstalled", function () {
-    btnInstall.hidden = true;
+    deferredInstallPrompt = null;
+    btnInstall.classList.remove("is-ready");
     showToast(t().toasts.installed);
   });
 
@@ -1511,5 +1770,10 @@
 
   /* ================= 19. التشغيل المبدئي عند فتح الصفحة ================= */
   applyFontSize();
+  syncCategoryButtonsUI(activeCategory);
   applyLanguageUI();
+  const initialTab = loadSavedTab();
+  if (initialTab !== "listen") {
+    switchTab(initialTab);
+  }
 })();

@@ -42,7 +42,7 @@
         <button id="btn-lang" class="pill pill-lang" type="button" aria-label="Switch language to Arabic">
           العربية
         </button>
-        <button id="btn-install" class="pill pill-install" type="button" hidden>
+        <button id="btn-install" class="pill pill-install" type="button">
           Install App
         </button>
         <span id="status-pill" class="pill pill-status" aria-live="polite">Ready</span>
@@ -84,6 +84,9 @@
         <span id="tab-speak-label">Type &amp; Speak</span>
       </button>
     </nav>
+
+    <!-- رسالة تأكيد غير حاجبة للمحتوى تظهر وتختفي تلقائياً -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <!-- المحتوى الرئيسي للشاشات -->
     <main class="app-main">
@@ -180,6 +183,10 @@
             Try Sample Demo
           </button>
         </div>
+
+        <p id="mic-privacy-note" class="helper-note">
+          Privacy: Speech recognition runs through your browser; this app never records or stores your audio.
+        </p>
       </section>
 
       <!-- ================= الشاشة الثانية: Type & Speak / اكتب وانطق ================= -->
@@ -243,7 +250,13 @@
 
         <!-- الجمل الجاهزة المصنفة حسب المكان + جُملي الخاصة -->
         <div class="quick-phrases">
-          <h2 id="quick-phrases-title" class="section-title">One-Tap Quick Phrases</h2>
+          <div class="quick-phrases-header">
+            <h2 id="quick-phrases-title" class="section-title">One-Tap Quick Phrases</h2>
+            <div id="gender-toggle" class="gender-toggle" role="group" aria-label="صيغة الجمل" hidden>
+              <button id="btn-gender-m" class="gender-btn is-active" type="button" data-gender="m" aria-pressed="true">مذكر</button>
+              <button id="btn-gender-f" class="gender-btn" type="button" data-gender="f" aria-pressed="false">مؤنث</button>
+            </div>
+          </div>
 
           <div id="category-tabs" class="category-tabs" role="tablist" aria-label="Place categories">
             <button class="cat-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="phrases-grid" data-category="hospital">
@@ -278,6 +291,10 @@
             </button>
           </div>
 
+          <p id="emergency-note" class="emergency-note" hidden>
+            Note: These phrases help you communicate with people nearby and do not place an emergency call.
+          </p>
+
           <div id="phrases-grid" class="phrases-grid" role="tabpanel" aria-live="polite"></div>
         </div>
       </section>
@@ -306,8 +323,5 @@
       </div>
     </div>
   </div>
-
-  <!-- رسالة تأكيد خفيفة تظهر وتختفي لوحدها (مثل: تم النسخ) -->
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

@@ -1,0 +1,70 @@
+/* ================= Service Worker لتشغيل التطبيق سريع وأوفلاين ================= */
+const CACHE_NAME = "sawtak-wasel-v2";
+
+// الملفات الأساسية المطلوبة عشان التطبيق يفتح حتى من غير إنترنت
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./app.js",
+  "./manifest.json",
+  "./icon.svg"
+];
+
+// عند التثبيت: نحفظ الملفات الأساسية في الكاش
+self.addEventListener("install", function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.addAll(CORE_ASSETS);
+    })
+  );
+  self.skipWaiting();
+});
+
+// عند التفعيل: نمسح أي نسخ كاش قديمة عشان التحديثات توصل فوراً
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(
+        keys
+          .filter(function (key) {
+            return key !== CACHE_NAME;
+          })
+          .map(function (oldKey) {
+            return caches.delete(oldKey);
+          })
+      );
+    })
+  );
+  self.clients.claim();
+});
+
+// عند أي طلب: نجرب الشبكة الأول عشان نعرض أحدث نسخة، ولو مفيش نت نرجع للكاش فوراً
+self.addEventListener("fetch", function (event) {
+  if (event.request.method !== "GET") {
+    return;
+  }
+
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(event.request)
+      .then(function (networkResponse) {
+        if (networkResponse && networkResponse.ok) {
+          const responseCopy = networkResponse.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(event.request, responseCopy);
+          });
+        }
+        return networkResponse;
+      })
+      .catch(function () {
+        return caches.match(event.request).then(function (cached) {
+          return cached || caches.match("./index.html");
+        });
+      })
+  );
+});

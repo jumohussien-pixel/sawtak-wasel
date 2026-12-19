@@ -1,0 +1,21 @@
+{
+  "name": "صوتك واصل — تواصل أسهل في أي مكان",
+  "short_name": "صوتك واصل",
+  "description": "تطبيق بيساعد الصم والبكم على التواصل اليومي في أي مكان: تحويل الكلام لنص كبير، ونطق الجمل باللهجة المصرية، والعمل بدون إنترنت لشاشة النطق.",
+  "lang": "ar-EG",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d2b33",
+  "theme_color": "#0d2b33",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

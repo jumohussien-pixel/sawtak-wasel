@@ -5,6 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d2b33">
+  <meta name="description" content="صوتك واصل — تطبيق بيساعد الصم والبكم في التواصل اليومي في أي مكان باللهجة المصرية">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="صوتك واصل">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <title>صوتك واصل — تواصل أسهل في أي مكان</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
@@ -30,6 +37,9 @@
       </div>
 
       <div class="status-group">
+        <button id="btn-install" class="pill pill-install" type="button" hidden>
+          ثبّت التطبيق
+        </button>
         <span id="status-pill" class="pill pill-status" aria-live="polite">جاهز</span>
         <span id="wakelock-pill" class="pill pill-wakelock" hidden>الشاشة مش هتقفل</span>
       </div>
@@ -85,9 +95,14 @@
           <p id="speech-alert-text" class="alert-text">
             عشان المايك يشتغل صح، افتح التطبيق على متصفح Google Chrome واسمح باستخدام المايكروفون.
           </p>
-          <button id="btn-demo-alert" class="btn btn-accent" type="button">
-            جرّب مثال جاهز
-          </button>
+          <div class="alert-actions">
+            <button id="btn-demo-alert" class="btn btn-accent" type="button">
+              جرّب مثال جاهز
+            </button>
+            <button id="btn-copy-url" class="btn btn-surface" type="button">
+              انسخ الرابط لـ Chrome
+            </button>
+          </div>
         </div>
 
         <!-- لوحة عرض الكلام المباشر بخط ضخم وتباين عالي -->
@@ -202,6 +217,9 @@
               </svg>
               <span>انطق</span>
             </button>
+            <button id="btn-fullscreen" class="btn btn-primary" type="button">
+              شاشة كاملة
+            </button>
             <button id="btn-speak-stop" class="btn btn-danger" type="button" disabled>
               إيقاف الصوت
             </button>
@@ -211,7 +229,7 @@
           </div>
         </div>
 
-        <!-- الجمل الجاهزة المصنفة حسب المكان بضغطة واحدة -->
+        <!-- الجمل الجاهزة المصنفة حسب المكان + جُملي الخاصة -->
         <div class="quick-phrases">
           <h2 class="section-title">جمل جاهزة بضغطة واحدة</h2>
 
@@ -228,6 +246,24 @@
             <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="emergency">
               طوارئ
             </button>
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="custom">
+              جُملي
+            </button>
+          </div>
+
+          <!-- صندوق إضافة جملة شخصية تتحفظ على الجهاز -->
+          <div id="custom-phrase-box" class="custom-phrase-box" hidden>
+            <label for="custom-phrase-input" class="sr-only">اكتب جملة جديدة عشان تحفظها على جهازك</label>
+            <input
+              id="custom-phrase-input"
+              class="custom-phrase-input"
+              type="text"
+              maxlength="140"
+              placeholder="اكتب جملة بتستخدمها كتير (مثلاً اسمك أو رقم للطوارئ)..."
+            >
+            <button id="btn-add-custom" class="btn btn-accent" type="button">
+              حفظ الجملة
+            </button>
           </div>
 
           <div id="phrases-grid" class="phrases-grid" aria-live="polite"></div>
@@ -235,6 +271,28 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- شاشة العرض الكاملة عشان المستخدم يوري الكلام للي قدامه بخط ضخم -->
+  <div
+    id="fullscreen-overlay"
+    class="fullscreen-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="عرض الجملة بملء الشاشة"
+    hidden
+  >
+    <div class="fullscreen-card">
+      <p id="fullscreen-text" class="fullscreen-text"></p>
+      <div class="fullscreen-actions">
+        <button id="btn-fs-speak" class="btn btn-accent" type="button">
+          انطق تاني
+        </button>
+        <button id="btn-fs-close" class="btn btn-surface" type="button">
+          إغلاق
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- رسالة تأكيد خفيفة تظهر وتختفي لوحدها (مثل: تم النسخ) -->

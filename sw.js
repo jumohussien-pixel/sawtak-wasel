@@ -1,5 +1,5 @@
 /* ================= Service Worker لتشغيل التطبيق سريع وأوفلاين ================= */
-const CACHE_NAME = "sawtak-wasel-v7";
+const CACHE_NAME = "sawtak-wasel-v8";
 
 // الملفات الأساسية المطلوبة عشان التطبيق يفتح حتى من غير إنترنت
 const CORE_ASSETS = [
@@ -57,13 +57,13 @@ self.addEventListener("fetch", function (event) {
         if (networkResponse && networkResponse.ok) {
           const responseCopy = networkResponse.clone();
           caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(event.request, responseCopy);
-          });
+            return cache.put(event.request, responseCopy);
+          }).catch(function () {});
         }
         return networkResponse;
       })
       .catch(function () {
-        return caches.match(event.request).then(function (cached) {
+        return caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
           return cached || (event.request.mode === "navigate" ? caches.match("./") : undefined);
         });
       })

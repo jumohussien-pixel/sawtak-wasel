@@ -54,12 +54,12 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 - **Screen Wake Lock** keeps the phone screen awake during conversations, paired with a lightweight animated listening wave.
 - **Smart Microphone Diagnostics** detects HTTPS context, browser support, and permissions with clear instructions and a one-tap link copy button for Google Chrome.
 - **Built-in Demo Mode** streams sample sentences word-by-word so anyone can test live captions without a microphone.
-- **One-tap Copy Chat & Clear**.
+- **One-tap Copy Chat & Clear with Confirmation + Undo**, plus an inline microphone privacy note.
 
 ### 3. Type & Speak (`اكتب وانطق` — Text-to-Speech & Fullscreen Card)
 - **Smart Voice Ranking & Selector:** Automatically ranks natural/neural/Google voices above older robotic engines, lets users choose any installed voice, and remembers the preferred voice per language.
 - **Auto Script Detection:** Detects whether the typed or saved text is Arabic or English and selects a matching voice automatically — even if the UI is switched to the other language.
-- **One-Tap Categorized Quick Phrases** for everyday places: **Hospital**, **Shop**, **School**, and **Emergency**.
+- **One-Tap Categorized Quick Phrases** for everyday places: **Hospital**, **Shop**, **School**, and **Emergency** (with Arabic masculine/feminine phrasing toggle and an emergency communication notice).
 - **My Phrases (`جُملي`):** Save frequent personal phrases (name, medical notes, emergency contact) privately on your device via `localStorage` — safe wrapping for long text and works offline.
 - **Fullscreen Communication Card:** Displays the active phrase in massive high-contrast text readable across a noisy room, with Speak Again and keyboard Focus Trap.
 

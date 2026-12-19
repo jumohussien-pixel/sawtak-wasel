@@ -388,7 +388,7 @@ body {
   min-height: 112px;
   max-height: 22vh;
   overflow-y: auto;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -1082,9 +1082,9 @@ body {
   }
 
   .captions-panel {
-    min-height: 40vh;
-    max-height: 52vh;
-    padding: 26px 24px;
+    min-height: 26vh;
+    max-height: 36vh;
+    padding: 18px 22px;
   }
 
   .captions-empty {
@@ -1115,6 +1115,11 @@ body {
     gap: 10px;
   }
 
+  .action-buttons .btn {
+    flex: 0 0 auto;
+    padding: 10px 18px;
+  }
+
   .font-controls {
     min-width: 220px;
   }
@@ -1135,8 +1140,8 @@ body {
   }
 
   .mic-btn {
-    width: 104px;
-    height: 104px;
+    width: 88px;
+    height: 88px;
   }
 
   .alert-card {

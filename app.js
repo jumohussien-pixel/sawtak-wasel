@@ -432,11 +432,15 @@
   let isStartingMic = false;
   let restartTimer = null;
   let consecutiveErrors = 0;
+  let lastSessionStartAt = 0;
+  let lastInterimText = "";
+  let lastFinalIndex = -1;
   let isDemoRunning = false;
   let demoTimer = null;
   let wakeLockSentinel = null;
   let toastTimer = null;
   let speechCheckTimer = null;
+  let speakStartTimer = null;
   let activeCategory = loadSavedCategory();
   let arGender = loadSavedGender();
   let availableLangVoices = [];
@@ -662,9 +666,11 @@
   }
 
   btnLang.addEventListener("click", function () {
-    stopAllListening();
+    stopAllListening(null, false);
     stopSpeakingVoice();
     closeFullscreenDisplay();
+    hideClearConfirmBar();
+    hideClearUndoBar();
     currentLang = currentLang === "en" ? "ar" : "en";
     saveLang(currentLang);
     applyLanguageUI();
@@ -804,7 +810,9 @@
     panelSpeak.hidden = isListenTab;
 
     if (!isListenTab) {
-      stopAllListening(t().statusReady);
+      stopAllListening(t().statusReady, true);
+      hideClearConfirmBar();
+      hideClearUndoBar();
     } else {
       stopSpeakingVoice();
       closeFullscreenDisplay();
@@ -845,9 +853,21 @@
 
   function setInterimText(text) {
     const cleanText = text.trim();
+    lastInterimText = cleanText;
     interimCaptionEl.textContent = cleanText;
     syncCaptionsEmptyState();
     scrollCaptionsToBottom();
+  }
+
+  function commitPendingInterim() {
+    const pending = lastInterimText.trim();
+    if (!pending) {
+      return;
+    }
+    if (finalLines.length === 0 || finalLines[finalLines.length - 1] !== pending) {
+      appendFinalLine(pending);
+    }
+    setInterimText("");
   }
 
   function showSpeechAlert(message) {
@@ -882,36 +902,30 @@
   const SpeechRecognitionAPI =
     window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-  async function verifyMicrophoneAccess() {
+  // تشخيص خطأ عتاد المايك فقط عند حدوث خطأ فعلي (بدون فتح/قفل المايك قبل البدء لتفادي تأخير العربي)
+  async function diagnoseMicHardware() {
     const alerts = t().alerts;
-
-    if (!window.isSecureContext) {
-      showSpeechAlert(alerts.insecure);
-      return false;
-    }
-
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return true;
+      showSpeechAlert(alerts.noDevice);
+      return;
     }
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(function (track) {
         track.stop();
       });
-      return true;
+      showSpeechAlert(alerts.noDevice);
     } catch (err) {
       const errName = err && err.name ? err.name : "";
       if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
         showSpeechAlert(alerts.denied);
-      } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
-        showSpeechAlert(alerts.noDevice);
       } else if (errName === "NotReadableError") {
         showSpeechAlert(alerts.busyDevice);
+      } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+        showSpeechAlert(alerts.noDevice);
       } else {
         showSpeechAlert(alerts.genericAccess);
       }
-      return false;
     }
   }
 
@@ -922,7 +936,7 @@
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    rec.onstart = function () {
+    function markActiveListening() {
       clearTimeout(restartTimer);
       isStartingMic = false;
       isListening = true;
@@ -930,20 +944,40 @@
       hideSpeechAlert();
       updateListeningUI(true, t().micHintListening, t().statusListening);
       requestWakeLock();
+    }
+
+    rec.onstart = function () {
+      lastSessionStartAt = Date.now();
+      lastFinalIndex = -1;
+      markActiveListening();
+    };
+
+    rec.onaudiostart = function () {
+      if (shouldListen && !isListening) {
+        markActiveListening();
+      }
     };
 
     rec.onresult = function (event) {
       consecutiveErrors = 0;
       let interimCombined = "";
+      const startIdx = Math.max(0, lastFinalIndex + 1);
 
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      for (let i = startIdx; i < event.results.length; i += 1) {
         const result = event.results[i];
-        const transcript = result[0] ? result[0].transcript : "";
+        const transcript = result && result[0] ? result[0].transcript : "";
+        const cleanTranscript = transcript.trim();
+        if (!cleanTranscript) {
+          continue;
+        }
 
         if (result.isFinal) {
-          appendFinalLine(transcript);
+          lastFinalIndex = i;
+          if (finalLines.length === 0 || finalLines[finalLines.length - 1] !== cleanTranscript) {
+            appendFinalLine(cleanTranscript);
+          }
         } else {
-          interimCombined += transcript + " ";
+          interimCombined += (interimCombined ? " " : "") + cleanTranscript;
         }
       }
 
@@ -964,6 +998,7 @@
 
       if (err === "language-not-supported" && recognitionLang === dict.speechLang) {
         recognitionLang = dict.speechFallbackLang;
+        recognition = null;
         showToast(dict.toasts.langFallback);
         return;
       }
@@ -973,13 +1008,14 @@
       isListening = false;
       isStartingMic = false;
       clearTimeout(restartTimer);
+      commitPendingInterim();
       updateListeningUI(false, dict.micHintIdle, dict.statusStopped);
       releaseWakeLock();
 
       if (err === "not-allowed" || err === "service-not-allowed") {
         showSpeechAlert(dict.alerts.denied);
       } else if (err === "audio-capture") {
-        showSpeechAlert(dict.alerts.noDevice);
+        diagnoseMicHardware();
       } else if (err === "network") {
         showSpeechAlert(navigator.onLine ? dict.alerts.networkOnline : dict.alerts.networkOffline);
       } else {
@@ -990,22 +1026,34 @@
     rec.onend = function () {
       isListening = false;
       isStartingMic = false;
+      commitPendingInterim();
 
       if (shouldListen && consecutiveErrors < 3) {
         clearTimeout(restartTimer);
+        const elapsed = Date.now() - lastSessionStartAt;
+        const restartDelay = elapsed < 400 ? 250 : 50;
         restartTimer = setTimeout(function () {
           if (!shouldListen) {
             return;
           }
           try {
-            recognition = createFreshRecognition(recognitionLang);
-            recognition.start();
+            if (recognition && recognition.lang === recognitionLang) {
+              recognition.start();
+            } else {
+              recognition = createFreshRecognition(recognitionLang);
+              recognition.start();
+            }
           } catch (_err) {
-            shouldListen = false;
-            updateListeningUI(false, t().micHintIdle, t().statusStopped);
-            releaseWakeLock();
+            try {
+              recognition = createFreshRecognition(recognitionLang);
+              recognition.start();
+            } catch (_err2) {
+              shouldListen = false;
+              updateListeningUI(false, t().micHintIdle, t().statusStopped);
+              releaseWakeLock();
+            }
           }
-        }, 300);
+        }, restartDelay);
         return;
       }
 
@@ -1018,11 +1066,17 @@
     return rec;
   }
 
-  async function startListening() {
+  function startListening() {
     const dict = t();
 
     if (!SpeechRecognitionAPI) {
       showSpeechAlert(dict.alerts.unsupported);
+      speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      showSpeechAlert(dict.alerts.insecure);
       speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
@@ -1033,50 +1087,64 @@
 
     stopDemo(false);
     hideSpeechAlert();
+    hideClearConfirmBar();
+    hideClearUndoBar();
+
+    shouldListen = true;
     isStartingMic = true;
+    consecutiveErrors = 0;
+    lastFinalIndex = -1;
+    lastInterimText = "";
+    lastSessionStartAt = Date.now();
+
     btnStop.hidden = false;
     btnStop.disabled = false;
     micHint.textContent = dict.micHintStarting;
     setStatus(dict.statusStartingMic, true);
     updateDemoButtonsState();
 
-    const hasMic = await verifyMicrophoneAccess();
-    // منع تشغيل المايك لو المستخدم لغى أو بدّل التبويب أثناء فحص الإذن
-    if (!isStartingMic) {
-      return;
-    }
-    if (!hasMic) {
-      isStartingMic = false;
-      updateListeningUI(false, t().micHintIdle, t().statusStopped);
-      speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      return;
-    }
-
-    shouldListen = true;
-    consecutiveErrors = 0;
-
     try {
-      recognition = createFreshRecognition(recognitionLang);
-      recognition.start();
+      if (recognition && recognition.lang === recognitionLang) {
+        recognition.start();
+      } else {
+        recognition = createFreshRecognition(recognitionLang);
+        recognition.start();
+      }
     } catch (_err) {
-      shouldListen = false;
-      isStartingMic = false;
-      updateListeningUI(false, t().micHintIdle, t().statusStopped);
-      showSpeechAlert(t().alerts.startFailed);
+      try {
+        recognition = createFreshRecognition(recognitionLang);
+        recognition.start();
+      } catch (_err2) {
+        shouldListen = false;
+        isStartingMic = false;
+        updateListeningUI(false, t().micHintIdle, t().statusStopped);
+        showSpeechAlert(t().alerts.startFailed);
+      }
     }
   }
 
-  function stopAllListening(nextStatus) {
+  function stopAllListening(nextStatus, commitPending) {
     shouldListen = false;
     isStartingMic = false;
     clearTimeout(restartTimer);
     stopDemo(false);
 
+    if (commitPending) {
+      commitPendingInterim();
+    } else {
+      setInterimText("");
+    }
+
     if (recognition) {
       try {
         recognition.onend = null;
         recognition.onerror = null;
-        recognition.stop();
+        recognition.onresult = null;
+        if (typeof recognition.abort === "function") {
+          recognition.abort();
+        } else {
+          recognition.stop();
+        }
       } catch (_err) {
         // تجاهل
       }
@@ -1084,21 +1152,20 @@
     }
 
     isListening = false;
-    setInterimText("");
     updateListeningUI(false, t().micHintIdle, nextStatus || t().statusStopped);
     releaseWakeLock();
   }
 
   btnMic.addEventListener("click", function () {
     if (shouldListen || isListening || isStartingMic) {
-      stopAllListening(t().statusStopped);
+      stopAllListening(t().statusStopped, true);
     } else {
       startListening();
     }
   });
 
   btnStop.addEventListener("click", function () {
-    stopAllListening(t().statusStopped);
+    stopAllListening(t().statusStopped, true);
   });
 
   btnCopyUrl.addEventListener("click", function () {
@@ -1126,6 +1193,8 @@
       return;
     }
 
+    hideClearConfirmBar();
+    hideClearUndoBar();
     const sentences = t().demoSentences;
     isDemoRunning = true;
     updateListeningUI(true, t().micHintDemo, t().statusDemo);
@@ -1225,6 +1294,7 @@
     stopDemo(true);
     finalLines = [];
     finalCaptionsEl.innerHTML = "";
+    lastInterimText = "";
     interimCaptionEl.textContent = "";
     captionsEmpty.hidden = false;
     if (lastClearedLines.length > 0 || lastClearedInterim) {
@@ -1412,6 +1482,8 @@
 
   function stopSpeakingVoice() {
     clearTimeout(speechCheckTimer);
+    clearTimeout(speakStartTimer);
+    speakStartTimer = null;
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -1445,7 +1517,13 @@
     }
 
     clearTimeout(speechCheckTimer);
-    window.speechSynthesis.cancel();
+    clearTimeout(speakStartTimer);
+    speakStartTimer = null;
+    const wasSpeaking =
+      window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (wasSpeaking) {
+      window.speechSynthesis.cancel();
+    }
 
     const detectedLang = detectTextLang(cleanText);
     const chosenVoice = getChosenVoice(detectedLang);
@@ -1485,19 +1563,29 @@
       setSpeakingUI(false);
     };
 
-    window.speechSynthesis.speak(utterance);
+    function dispatchSpeak() {
+      window.speechSynthesis.speak(utterance);
+      speechCheckTimer = setTimeout(function () {
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          setSpeakingUI(false);
+        }
+      }, 1500);
+    }
 
     setSpeakingUI(true);
     announceSpeakingOnce();
-    speechCheckTimer = setTimeout(function () {
-      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-        setSpeakingUI(false);
-      }
-    }, 1500);
+    if (wasSpeaking) {
+      speakStartTimer = setTimeout(function () {
+        speakStartTimer = null;
+        dispatchSpeak();
+      }, 40);
+    } else {
+      dispatchSpeak();
+    }
   }
 
   btnSpeak.addEventListener("click", function () {
-    speakText(speakInput.value);
+    speakText(getActiveSpeakText());
   });
 
   btnSpeakStop.addEventListener("click", function () {

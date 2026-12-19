@@ -1,28 +1,29 @@
 # Handoff — Sawtak Wasel («صوتك واصل»)
 
 ## Goal
-Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task completed the 4 post-v6 UX fixes and released `v7`.
+Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task completed a full code/GitHub/Cloudflare audit and released `v8` fixing Arabic speech-to-text latency plus layout/PWA/TTS polish.
 
 ## Decisions
-- **Clear confirmation + Undo:** Replaced the 4s double-tap timeout with a persistent inline confirm bar (`Clear all captions?` + `Clear Now` + `Cancel`) and a 12s inline `Undo` bar that restores cleared captions; custom phrase delete confirmation extended to 12s.
-- **Stop button clarity:** `#btn-stop` is hidden when idle and shown/enabled immediately when listening, starting mic, or demo begins (eliminating the confusing disabled red button).
-- **Install App:** Button stays fixed in the header (zero shift); unavailable/already-installed messages stay visible for 6s.
-- **Mic privacy note & mobile layout:** Shortened 1-line note moved inside `.mic-area` and removed sticky positioning on `.mic-area` so first open shows both mic and privacy note above the fold on `360x740` and `390x844` with zero overlap during confirm/undo/toast bars.
+- **Fast Arabic STT (`ar-EG`):** Removed blocking `getUserMedia` open/close before `recognition.start()` (now starts synchronously inside the click handler; hardware diagnostic runs only on `audio-capture` error). Reused the `SpeechRecognition` instance with `50ms` auto-restart (`250ms` backoff if rapid end), deduplicated Android Chrome final results, committed stranded interim text on `onend`/Stop, used `recognition.abort()` on Stop/language switch for instant mic release, and switched `.captions-panel` to `scroll-behavior: auto`.
+- **UI & TTS polish:** Fixed desktop `Copy Chat` button padding and viewport height so the mic + privacy note fit above the fold on `1280x800` as well as `360x740` and `390x844`; added `dir="auto"` to `#custom-phrase-input`; hid stale clear confirm/undo bars on tab/language/mic/demo transitions; avoided Chrome synchronous `speechSynthesis.cancel()+speak()` drops via a `40ms` guarded dispatch; used `getActiveSpeakText()` for `Speak`.
+- **PWA & Offline:** Split `icon-512.png` into separate `any` and `maskable` entries in `manifest.json`; bumped `sw.js` to `sawtak-wasel-v8` with `{ ignoreSearch: true }` offline fallback and safe `cache.put().catch()`.
 
 ## Modified Files
-- `index.html` — added `#clear-confirm-bar` and `#clear-undo-bar`, hid `#btn-stop` when idle, moved `#mic-privacy-note` inside `.mic-area`.
-- `style.css` — added `.inline-action-bar` / `.btn-compact`, switched `.action-buttons` to flex, compacted mobile spacing, removed `.mic-area` sticky overlap.
-- `app.js` — wired persistent clear confirm + Cancel + 12s Undo, 12s delete confirm, immediate `#btn-stop` visibility, 6s install toast, shorter bilingual privacy note.
-- `sw.js` — bumped cache to `sawtak-wasel-v7`.
-- `HANDOFF.md` — updated to `v7`.
+- `app.js` — fast zero-lock STT startup, instance reuse, stranded interim commit, Android duplicate guard, `abort()` stop, safe `speakText` dispatch, clear-bar cleanup.
+- `style.css` — instant `.captions-panel` scroll (`auto`) and desktop button/height polish (`1280x800`).
+- `index.html` — `dir="auto"` on `#custom-phrase-input`.
+- `manifest.json` — separated `any` and `maskable` icon entries.
+- `sw.js` — `sawtak-wasel-v8`, `ignoreSearch: true`, guarded `cache.put`.
+- `README.md` — aligned feature bullets with v8.
+- `HANDOFF.md` — updated to `v8`.
 
 ## Latest Commit / Version
-- App version: `v7` (`sw.js` cache `sawtak-wasel-v7`), committed and pushed to `origin/main` right after tests.
-- Live deploy: Cloudflare Pages `https://sawtak-wasel.pages.dev` (see latest deployment response / `git log -n 1`).
+- App version: `v8` (`sw.js` cache `sawtak-wasel-v8`), committed and pushed to `origin/main`.
+- Live deploy: Cloudflare Pages `https://sawtak-wasel.pages.dev`.
 
 ## Risks
-- Built-in `chrome_devtools` MCP previously lacked `DevToolsActivePort`; headless Chrome CDP script (`verify_mobile.js`) was used for `360x740` / `390x844` verification.
-- Keep `AGENTS.md` and `HANDOFF.md` concise; follow `AGENTS.md` (no Gemini Hydrogen, Gemini Helium for execution).
+- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP scripts in scratch verify `360x740`, `390x844`, and `1280x800`.
+- Keep `AGENTS.md` and `HANDOFF.md` concise; follow `AGENTS.md` (no Gemini Hydrogen).
 
 ## Next Step
-Start any follow-up task with `AGENTS.md` + `HANDOFF.md`, name the active skill(s) first, and verify any UI changes on `360x740` and `390x844`.
+Test Arabic live captions on a real phone/Chrome mic at `https://sawtak-wasel.pages.dev` (hard-refresh once so `sawtak-wasel-v8` activates).

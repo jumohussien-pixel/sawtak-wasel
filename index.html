@@ -128,10 +128,10 @@
           <p id="interim-caption" class="caption-interim" dir="auto"></p>
         </div>
 
-        <!-- شريط التحكم: إيقاف، مسح، نسخ المحادثة، وتكبير/تصغير الخط -->
+        <!-- شريط التحكم: إيقاف (يظهر أثناء الاستماع فقط)، مسح، نسخ المحادثة، وتكبير/تصغير الخط -->
         <div id="controls-bar" class="controls-bar" aria-label="Caption controls">
           <div class="action-buttons">
-            <button id="btn-stop" class="btn btn-danger" type="button" disabled>
+            <button id="btn-stop" class="btn btn-danger" type="button" hidden disabled>
               Stop
             </button>
             <button id="btn-clear" class="btn btn-surface" type="button">
@@ -140,6 +140,19 @@
             <button id="btn-copy" class="btn btn-primary" type="button">
               Copy Chat
             </button>
+          </div>
+
+          <div id="clear-confirm-bar" class="inline-action-bar is-confirm" role="alertdialog" aria-labelledby="clear-confirm-text" hidden>
+            <span id="clear-confirm-text" class="inline-action-text">Clear all captions?</span>
+            <div class="inline-action-btns">
+              <button id="btn-clear-confirm" class="btn btn-danger btn-compact" type="button">Clear Now</button>
+              <button id="btn-clear-cancel" class="btn btn-surface btn-compact" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <div id="clear-undo-bar" class="inline-action-bar is-undo" role="status" aria-live="polite" hidden>
+            <span id="clear-undo-text" class="inline-action-text">Captions cleared</span>
+            <button id="btn-clear-undo" class="btn btn-accent btn-compact" type="button">Undo</button>
           </div>
 
           <div id="font-controls" class="font-controls" aria-label="Font size controls">
@@ -182,11 +195,11 @@
           <button id="btn-demo" class="btn btn-ghost" type="button">
             Try Sample Demo
           </button>
-        </div>
 
-        <p id="mic-privacy-note" class="helper-note">
-          Privacy: Speech recognition runs through your browser; this app never records or stores your audio.
-        </p>
+          <p id="mic-privacy-note" class="helper-note">
+            Mic runs in your browser — no audio is saved.
+          </p>
+        </div>
       </section>
 
       <!-- ================= الشاشة الثانية: Type & Speak / اكتب وانطق ================= -->

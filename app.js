@@ -40,7 +40,10 @@
       controlsAria: "Caption controls",
       btnStop: "Stop",
       btnClear: "Clear",
-      btnClearConfirm: "Confirm?",
+      btnClearConfirm: "Clear Now",
+      btnClearCancel: "Cancel",
+      clearConfirmPrompt: "Clear all captions?",
+      btnUndo: "Undo",
       btnCopy: "Copy Chat",
       fontControlsAria: "Font size controls",
       fontDownText: "A-",
@@ -53,7 +56,7 @@
       micHintListening: "Tap again to stop",
       micHintStarting: "Starting mic...",
       micHintDemo: "Sample demo running...",
-      micPrivacyNote: "Privacy: Speech recognition runs through your browser; this app never records or stores your audio.",
+      micPrivacyNote: "Mic runs in your browser — no audio is saved.",
       emergencyNote: "Note: These phrases help you communicate with people nearby and do not place an emergency call.",
       btnDemo: "Try Sample Demo",
       btnCopyUrl: "Copy Link for Chrome",
@@ -141,6 +144,7 @@
         copyFailed: "Could not copy automatically — please select and copy the text",
         nothingToCopy: "No captions yet to copy",
         cleared: "Captions cleared",
+        restored: "Captions restored ✓",
         demoDone: "Sample demo finished ✓",
         typeFirst: "Type a sentence first to speak it",
         speaking: "Speaking...",
@@ -156,7 +160,7 @@
         confirmDeletePhrase: "Tap Delete again to confirm",
         installed: "Sawtak Wasel installed on your device ✓",
         alreadyInstalled: "Sawtak Wasel is already installed ✓",
-        installUnavailable: "Direct install is unavailable in this browser. Open your browser menu and choose \"Install App\" or \"Add to Home Screen\".",
+        installUnavailable: "Install isn't available here. Open your browser menu and choose \"Install app\" or \"Add to Home Screen\".",
         langSwitched: "Switched to English"
       }
     },
@@ -186,7 +190,10 @@
       controlsAria: "أدوات التحكم في الكلام",
       btnStop: "إيقاف",
       btnClear: "مسح",
-      btnClearConfirm: "تأكيد؟",
+      btnClearConfirm: "مسح الآن",
+      btnClearCancel: "إلغاء",
+      clearConfirmPrompt: "مسح كل المحادثة؟",
+      btnUndo: "تراجع",
       btnCopy: "انسخ المحادثة",
       fontControlsAria: "التحكم في حجم الخط",
       fontDownText: "أ-",
@@ -199,7 +206,7 @@
       micHintListening: "اضغط تاني عشان توقف",
       micHintStarting: "جاري تشغيل المايك...",
       micHintDemo: "المثال الجاهز شغّال...",
-      micPrivacyNote: "الخصوصية: التعرف على الصوت يتم عبر متصفحك، والتطبيق لا يسجّل أو يخزّن صوتك.",
+      micPrivacyNote: "الصوت يعمل عبر متصفحك ولا يتم تسجيله أو حفظه.",
       emergencyNote: "ملحوظة: جمل الطوارئ للتواصل مع اللي حواليك ومش اتصال مباشر بخدمات الإنقاذ.",
       btnDemo: "جرّب مثال جاهز",
       btnCopyUrl: "انسخ الرابط لـ Chrome",
@@ -317,6 +324,7 @@
         copyFailed: "مقدرش ينسخ تلقائي، جرّب تحدد النص بنفسك",
         nothingToCopy: "مفيش كلام لسه عشان يتنسخ",
         cleared: "تم مسح الكلام",
+        restored: "تم استرجاع المحادثة ✓",
         demoDone: "خلص المثال الجاهز ✓",
         typeFirst: "اكتب جملة الأول عشان ينطقها",
         speaking: "جاري النطق...",
@@ -332,7 +340,7 @@
         confirmDeletePhrase: "اضغط حذف تاني للتأكيد",
         installed: "تم تثبيت «صوتك واصل» على جهازك ✓",
         alreadyInstalled: "«صوتك واصل» متثبّت بالفعل على جهازك ✓",
-        installUnavailable: "التثبيت المباشر مش متاح في المتصفح ده. افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».",
+        installUnavailable: "التثبيت غير متاح هنا. افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».",
         langSwitched: "تم التبديل للعربية"
       }
     }
@@ -366,6 +374,13 @@
   const controlsBar = document.getElementById("controls-bar");
   const btnStop = document.getElementById("btn-stop");
   const btnClear = document.getElementById("btn-clear");
+  const clearConfirmBar = document.getElementById("clear-confirm-bar");
+  const clearConfirmText = document.getElementById("clear-confirm-text");
+  const btnClearConfirm = document.getElementById("btn-clear-confirm");
+  const btnClearCancel = document.getElementById("btn-clear-cancel");
+  const clearUndoBar = document.getElementById("clear-undo-bar");
+  const clearUndoText = document.getElementById("clear-undo-text");
+  const btnClearUndo = document.getElementById("btn-clear-undo");
   const btnCopy = document.getElementById("btn-copy");
   const fontControls = document.getElementById("font-controls");
   const btnFontDown = document.getElementById("btn-font-down");
@@ -578,6 +593,11 @@
     controlsBar.setAttribute("aria-label", dict.controlsAria);
     btnStop.textContent = dict.btnStop;
     btnClear.textContent = dict.btnClear;
+    clearConfirmText.textContent = dict.clearConfirmPrompt;
+    btnClearConfirm.textContent = dict.btnClearConfirm;
+    btnClearCancel.textContent = dict.btnClearCancel;
+    clearUndoText.textContent = dict.toasts.cleared;
+    btnClearUndo.textContent = dict.btnUndo;
     btnCopy.textContent = dict.btnCopy;
 
     fontControls.setAttribute("aria-label", dict.fontControlsAria);
@@ -652,13 +672,13 @@
   });
 
   /* ================= 5. أدوات مساعدة (رسالة سريعة ونسخ وحالة الشريط العلوي) ================= */
-  function showToast(message) {
+  function showToast(message, durationMs) {
     toastEl.textContent = message;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       toastEl.hidden = true;
-    }, 2600);
+    }, durationMs || 2800);
   }
 
   function setStatus(text, isLive) {
@@ -851,6 +871,7 @@
     btnMic.setAttribute("aria-label", active ? t().micAriaListening : t().micAria);
     captionsPanel.classList.toggle("is-listening", active);
     soundWave.classList.toggle("is-active", active);
+    btnStop.hidden = !active;
     btnStop.disabled = !active;
     micHint.textContent = hintText;
     setStatus(statusText, active);
@@ -1013,6 +1034,8 @@
     stopDemo(false);
     hideSpeechAlert();
     isStartingMic = true;
+    btnStop.hidden = false;
+    btnStop.disabled = false;
     micHint.textContent = dict.micHintStarting;
     setStatus(dict.statusStartingMic, true);
     updateDemoButtonsState();
@@ -1144,46 +1167,76 @@
   btnDemo.addEventListener("click", startDemo);
   btnDemoAlert.addEventListener("click", startDemo);
 
-  /* ================= 12. مسح الكلام ونسخ المحادثة ================= */
-  let clearConfirmTimer = null;
-  let isClearConfirming = false;
+  /* ================= 12. مسح الكلام (تأكيد ثابت + إلغاء + تراجع) ونسخ المحادثة ================= */
+  let clearUndoTimer = null;
+  let lastClearedLines = [];
+  let lastClearedInterim = "";
 
-  function resetClearConfirm() {
-    clearTimeout(clearConfirmTimer);
-    clearConfirmTimer = null;
-    isClearConfirming = false;
-    btnClear.textContent = t().btnClear;
-    btnClear.classList.remove("btn-danger");
-    btnClear.classList.add("btn-surface");
+  function hideClearConfirmBar() {
+    clearConfirmBar.hidden = true;
+  }
+
+  function hideClearUndoBar() {
+    clearTimeout(clearUndoTimer);
+    clearUndoTimer = null;
+    clearUndoBar.hidden = true;
+    lastClearedLines = [];
+    lastClearedInterim = "";
+  }
+
+  function restoreClearedCaptions() {
+    if (lastClearedLines.length === 0 && !lastClearedInterim) {
+      hideClearUndoBar();
+      return;
+    }
+    lastClearedLines.forEach(function (line) {
+      appendFinalLine(line);
+    });
+    if (lastClearedInterim) {
+      setInterimText(lastClearedInterim);
+    }
+    hideClearUndoBar();
+    showToast(t().toasts.restored);
   }
 
   btnClear.addEventListener("click", function () {
     const hasCaptions =
       finalLines.length > 0 || interimCaptionEl.textContent.trim().length > 0;
     if (!hasCaptions && !isDemoRunning) {
-      resetClearConfirm();
+      hideClearConfirmBar();
       showToast(t().toasts.nothingToClear);
       return;
     }
+    hideClearUndoBar();
+    clearConfirmBar.hidden = false;
+    clearConfirmBar.scrollIntoView({ behavior: "auto", block: "nearest" });
+    btnClearCancel.focus();
+  });
 
-    if (!isClearConfirming) {
-      isClearConfirming = true;
-      btnClear.textContent = t().btnClearConfirm;
-      btnClear.classList.remove("btn-surface");
-      btnClear.classList.add("btn-danger");
-      showToast(t().toasts.confirmClear);
-      clearConfirmTimer = setTimeout(resetClearConfirm, 4000);
-      return;
-    }
+  btnClearCancel.addEventListener("click", function () {
+    hideClearConfirmBar();
+    btnClear.focus();
+  });
 
-    resetClearConfirm();
+  btnClearConfirm.addEventListener("click", function () {
+    lastClearedLines = finalLines.slice();
+    lastClearedInterim = interimCaptionEl.textContent.trim();
+    hideClearConfirmBar();
     stopDemo(true);
     finalLines = [];
     finalCaptionsEl.innerHTML = "";
     interimCaptionEl.textContent = "";
     captionsEmpty.hidden = false;
-    showToast(t().toasts.cleared);
+    if (lastClearedLines.length > 0 || lastClearedInterim) {
+      clearUndoBar.hidden = false;
+      clearTimeout(clearUndoTimer);
+      clearUndoTimer = setTimeout(hideClearUndoBar, 12000);
+    } else {
+      showToast(t().toasts.cleared);
+    }
   });
+
+  btnClearUndo.addEventListener("click", restoreClearedCaptions);
 
   btnCopy.addEventListener("click", function () {
     if (finalLines.length === 0) {
@@ -1673,7 +1726,7 @@
               delBtn.classList.remove("is-confirming");
               delBtn.textContent = "×";
               delBtn.setAttribute("aria-label", t().deletePhraseAria);
-            }, 4000);
+            }, 12000);
             return;
           }
           clearTimeout(delConfirmTimer);
@@ -1738,7 +1791,7 @@
       const isStandalone =
         (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
         window.navigator.standalone === true;
-      showToast(isStandalone ? t().toasts.alreadyInstalled : t().toasts.installUnavailable);
+      showToast(isStandalone ? t().toasts.alreadyInstalled : t().toasts.installUnavailable, 6000);
       return;
     }
     const promptEvent = deferredInstallPrompt;
@@ -1750,7 +1803,7 @@
         await promptEvent.userChoice;
       }
     } catch (_err) {
-      showToast(t().toasts.installUnavailable);
+      showToast(t().toasts.installUnavailable, 6000);
     }
   });
 

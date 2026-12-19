@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="ar-EG" dir="rtl">
+<html lang="en-US" dir="ltr">
 <head>
-  <!-- إعدادات الصفحة واللغة العربية واتجاه اليمين للشمال -->
+  <!-- إعدادات الصفحة واللغة الافتراضية الإنجليزية مع دعم التبديل للعربية -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d2b33">
-  <meta name="description" content="صوتك واصل — تطبيق بيساعد الصم والبكم في التواصل اليومي في أي مكان باللهجة المصرية">
+  <meta name="description" content="Sawtak Wasel — Free mobile-first PWA for deaf, hard-of-hearing, and non-speaking communication in English and Arabic">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="صوتك واصل">
+  <meta name="apple-mobile-web-app-title" content="Sawtak Wasel">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <title>صوتك واصل — تواصل أسهل في أي مكان</title>
+  <title>Sawtak Wasel — Communicate Anywhere</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
@@ -21,7 +21,7 @@
   <!-- الحاوية الرئيسية للتطبيق بتصميم يناسب الموبايل أولاً -->
   <div class="app-shell">
 
-    <!-- الشريط العلوي: اسم التطبيق وحالة المايك ومنع قفل الشاشة -->
+    <!-- الشريط العلوي: اسم التطبيق، زر تبديل اللغة، وحالة المايك ومنع قفل الشاشة -->
     <header class="app-header">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
@@ -32,22 +32,25 @@
           </svg>
         </div>
         <div class="brand-text">
-          <h1>صوتك واصل</h1>
-          <p>تواصل أسهل في أي مكان</p>
+          <h1 id="brand-title">Sawtak Wasel</h1>
+          <p id="brand-subtitle">Communicate easily anywhere</p>
         </div>
       </div>
 
       <div class="status-group">
-        <button id="btn-install" class="pill pill-install" type="button" hidden>
-          ثبّت التطبيق
+        <button id="btn-lang" class="pill pill-lang" type="button" aria-label="Switch language to Arabic">
+          العربية
         </button>
-        <span id="status-pill" class="pill pill-status" aria-live="polite">جاهز</span>
-        <span id="wakelock-pill" class="pill pill-wakelock" hidden>الشاشة مش هتقفل</span>
+        <button id="btn-install" class="pill pill-install" type="button" hidden>
+          Install App
+        </button>
+        <span id="status-pill" class="pill pill-status" aria-live="polite">Ready</span>
+        <span id="wakelock-pill" class="pill pill-wakelock" hidden>Screen Awake</span>
       </div>
     </header>
 
     <!-- شريط التنقل بين الشاشتين: اسمع واكتب / اكتب وانطق -->
-    <nav class="mode-tabs" role="tablist" aria-label="أوضاع التطبيق">
+    <nav id="mode-tabs" class="mode-tabs" role="tablist" aria-label="App modes">
       <button
         id="tab-listen"
         class="tab-btn is-active"
@@ -61,7 +64,7 @@
           <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
           <line x1="12" y1="19" x2="12" y2="22"/>
         </svg>
-        <span>اسمع واكتب</span>
+        <span id="tab-listen-label">Listen &amp; Write</span>
       </button>
 
       <button
@@ -77,14 +80,14 @@
           <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
         </svg>
-        <span>اكتب وانطق</span>
+        <span id="tab-speak-label">Type &amp; Speak</span>
       </button>
     </nav>
 
     <!-- المحتوى الرئيسي للشاشات -->
     <main class="app-main">
 
-      <!-- ================= الشاشة الأولى: اسمع واكتب ================= -->
+      <!-- ================= الشاشة الأولى: Listen & Write / اسمع واكتب ================= -->
       <section
         id="panel-listen"
         class="screen-panel"
@@ -94,14 +97,14 @@
         <!-- رسالة تنبيه لطيفة لو المتصفح مش بيدعم المايك أو الإذن اترفض -->
         <div id="speech-alert" class="alert-card" role="alert" hidden>
           <p id="speech-alert-text" class="alert-text">
-            عشان المايك يشتغل صح، افتح التطبيق على متصفح Google Chrome واسمح باستخدام المايكروفون.
+            For live speech captions, please open this app in Google Chrome and allow microphone access.
           </p>
           <div class="alert-actions">
             <button id="btn-demo-alert" class="btn btn-accent" type="button">
-              جرّب مثال جاهز
+              Try Sample Demo
             </button>
             <button id="btn-copy-url" class="btn btn-surface" type="button">
-              انسخ الرابط لـ Chrome
+              Copy Link for Chrome
             </button>
           </div>
         </div>
@@ -111,37 +114,37 @@
           id="captions-panel"
           class="captions-panel"
           role="region"
-          aria-label="الكلام المكتوب مباشرة"
+          aria-label="Live captions"
           aria-live="polite"
         >
           <p id="captions-empty" class="captions-empty">
-            اضغط على زرار المايك تحت عشان الكلام يظهر هنا بخط كبير...
+            Tap the microphone button below to see live speech captions here...
           </p>
           <div id="final-captions" class="final-captions"></div>
           <p id="interim-caption" class="caption-interim"></p>
         </div>
 
         <!-- شريط التحكم: إيقاف، مسح، نسخ المحادثة، وتكبير/تصغير الخط -->
-        <div class="controls-bar" aria-label="أدوات التحكم في الكلام">
+        <div id="controls-bar" class="controls-bar" aria-label="Caption controls">
           <div class="action-buttons">
             <button id="btn-stop" class="btn btn-danger" type="button" disabled>
-              إيقاف
+              Stop
             </button>
             <button id="btn-clear" class="btn btn-surface" type="button">
-              مسح
+              Clear
             </button>
             <button id="btn-copy" class="btn btn-primary" type="button">
-              انسخ المحادثة
+              Copy Chat
             </button>
           </div>
 
-          <div class="font-controls" aria-label="التحكم في حجم الخط">
-            <button id="btn-font-down" class="btn btn-icon" type="button" aria-label="تصغير الخط">
-              أ-
+          <div id="font-controls" class="font-controls" aria-label="Font size controls">
+            <button id="btn-font-down" class="btn btn-icon" type="button" aria-label="Decrease font size">
+              A-
             </button>
             <span id="font-size-badge" class="font-badge" aria-live="polite">40px</span>
-            <button id="btn-font-up" class="btn btn-icon" type="button" aria-label="تكبير الخط">
-              أ+
+            <button id="btn-font-up" class="btn btn-icon" type="button" aria-label="Increase font size">
+              A+
             </button>
           </div>
         </div>
@@ -161,7 +164,7 @@
             class="mic-btn"
             type="button"
             aria-pressed="false"
-            aria-label="ابدأ الاستماع بالمايكروفون"
+            aria-label="Start listening with microphone"
           >
             <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
@@ -170,15 +173,15 @@
             </svg>
           </button>
 
-          <p id="mic-hint" class="mic-hint">اضغط عشان يبدأ يسمع</p>
+          <p id="mic-hint" class="mic-hint">Tap to start listening</p>
 
           <button id="btn-demo" class="btn btn-ghost" type="button">
-            جرّب مثال جاهز
+            Try Sample Demo
           </button>
         </div>
       </section>
 
-      <!-- ================= الشاشة الثانية: اكتب وانطق ================= -->
+      <!-- ================= الشاشة الثانية: Type & Speak / اكتب وانطق ================= -->
       <section
         id="panel-speak"
         class="screen-panel"
@@ -191,23 +194,29 @@
           id="speak-display"
           class="speak-display"
           role="region"
-          aria-label="النص المعروض بخط كبير"
+          aria-label="Large display message"
           aria-live="polite"
         >
           <p id="speak-display-text" class="speak-display-text is-placeholder">
-            اكتب كلامك تحت أو اختار جملة جاهزة عشان تظهر هنا وتتنطق...
+            Type your message below or tap a quick phrase to show and speak it...
           </p>
         </div>
 
-        <!-- صندوق الكتابة وزراير النطق والإيقاف والمسح -->
+        <!-- صندوق الكتابة واختيار الصوت وزراير النطق والإيقاف والمسح -->
         <div class="speak-input-card">
-          <label for="speak-input" class="sr-only">اكتب الجملة اللي عايز تنطقها</label>
+          <label id="speak-input-label" for="speak-input" class="sr-only">Type the sentence you want to speak</label>
           <textarea
             id="speak-input"
             class="speak-input"
             rows="2"
-            placeholder="اكتب اللي عايز تقوله هنا..."
+            placeholder="Type what you want to say here..."
           ></textarea>
+
+          <!-- اختيار أفضل صوت طبيعي متاح للغة المختارة -->
+          <div class="voice-row">
+            <label id="voice-label" for="voice-select" class="voice-label">Voice:</label>
+            <select id="voice-select" class="voice-select" aria-label="Select speaking voice"></select>
+          </div>
 
           <div class="speak-actions">
             <button id="btn-speak" class="btn btn-accent btn-speak-main" type="button">
@@ -216,54 +225,54 @@
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
               </svg>
-              <span>انطق</span>
+              <span id="btn-speak-label">Speak</span>
             </button>
             <button id="btn-fullscreen" class="btn btn-primary" type="button">
-              شاشة كاملة
+              Fullscreen
             </button>
             <button id="btn-speak-stop" class="btn btn-danger" type="button" disabled>
-              إيقاف الصوت
+              Stop Voice
             </button>
             <button id="btn-speak-clear" class="btn btn-surface" type="button">
-              مسح
+              Clear
             </button>
           </div>
         </div>
 
         <!-- الجمل الجاهزة المصنفة حسب المكان + جُملي الخاصة -->
         <div class="quick-phrases">
-          <h2 class="section-title">جمل جاهزة بضغطة واحدة</h2>
+          <h2 id="quick-phrases-title" class="section-title">One-Tap Quick Phrases</h2>
 
-          <div class="category-tabs" role="tablist" aria-label="تصنيفات الأماكن">
+          <div id="category-tabs" class="category-tabs" role="tablist" aria-label="Place categories">
             <button class="cat-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="phrases-grid" data-category="hospital">
-              مستشفى
+              Hospital
             </button>
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="shop">
-              محل
+              Shop
             </button>
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="school">
-              مدرسة
+              School
             </button>
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="emergency">
-              طوارئ
+              Emergency
             </button>
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="custom">
-              جُملي
+              My Phrases
             </button>
           </div>
 
           <!-- صندوق إضافة جملة شخصية تتحفظ على الجهاز -->
           <div id="custom-phrase-box" class="custom-phrase-box" hidden>
-            <label for="custom-phrase-input" class="sr-only">اكتب جملة جديدة عشان تحفظها على جهازك</label>
+            <label id="custom-phrase-label" for="custom-phrase-input" class="sr-only">Write a phrase to save on your device</label>
             <input
               id="custom-phrase-input"
               class="custom-phrase-input"
               type="text"
               maxlength="140"
-              placeholder="اكتب جملة لحفظها (اسمك أو رقم طوارئ)..."
+              placeholder="Write a phrase to save (your name, emergency contact)..."
             >
             <button id="btn-add-custom" class="btn btn-accent" type="button">
-              حفظ الجملة
+              Save Phrase
             </button>
           </div>
 
@@ -280,17 +289,17 @@
     class="fullscreen-overlay"
     role="dialog"
     aria-modal="true"
-    aria-label="عرض الجملة بملء الشاشة"
+    aria-label="Fullscreen message display"
     hidden
   >
     <div class="fullscreen-card">
       <p id="fullscreen-text" class="fullscreen-text"></p>
       <div class="fullscreen-actions">
         <button id="btn-fs-speak" class="btn btn-accent" type="button">
-          انطق تاني
+          Speak Again
         </button>
         <button id="btn-fs-close" class="btn btn-surface" type="button">
-          إغلاق
+          Close
         </button>
       </div>
     </div>

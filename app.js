@@ -1,65 +1,299 @@
-/* ================= ملف المنطق الرئيسي لتطبيق «صوتك واصل» ================= */
+/* ================= ملف المنطق الرئيسي لتطبيق «صوتك واصل» (إنجليزي + عربي) ================= */
 (function () {
   "use strict";
 
-  /* ================= 1. الثوابت والبيانات الجاهزة ================= */
+  /* ================= 1. الثوابت وقاموس اللغتين (الإنجليزي هو الافتراضي) ================= */
   const FONT_MIN = 24;
   const FONT_MAX = 72;
   const FONT_STEP = 4;
   const CUSTOM_STORAGE_KEY = "sawtak_wasel_custom_phrases_v1";
+  const LANG_STORAGE_KEY = "sawtak_wasel_lang_v1";
 
-  // جمل المثال الجاهز (تظهر كلمة كلمة لتجربة التطبيق من غير مايك)
-  const DEMO_SENTENCES = [
-    "أهلاً بحضرتك، نورت المكان!",
-    "ممكن توضحلي محتاج إيه بالظبط عشان أساعدك؟",
-    "خد وقتك خالص، وأنا متابع معاك الكلام خطوة بخطوة."
-  ];
+  const I18N = {
+    en: {
+      htmlLang: "en-US",
+      dir: "ltr",
+      speechLang: "en-US",
+      speechFallbackLang: "en",
+      pageTitle: "Sawtak Wasel — Communicate Anywhere",
+      brandTitle: "Sawtak Wasel",
+      brandSubtitle: "Communicate easily anywhere",
+      langToggleText: "العربية",
+      langToggleAria: "Switch language to Arabic",
+      installApp: "Install App",
+      wakeLockActive: "Screen Awake",
+      statusReady: "Ready",
+      statusListening: "Listening now...",
+      statusStartingMic: "Starting mic...",
+      statusDemo: "Demo running...",
+      statusStopped: "Stopped",
+      modeTabsAria: "App modes",
+      tabListen: "Listen & Write",
+      tabSpeak: "Type & Speak",
+      captionsAria: "Live captions",
+      captionsEmpty: "Tap the microphone button below to see live speech captions here...",
+      controlsAria: "Caption controls",
+      btnStop: "Stop",
+      btnClear: "Clear",
+      btnCopy: "Copy Chat",
+      fontControlsAria: "Font size controls",
+      fontDownText: "A-",
+      fontDownAria: "Decrease font size",
+      fontUpText: "A+",
+      fontUpAria: "Increase font size",
+      micAria: "Start listening with microphone",
+      micHintIdle: "Tap to start listening",
+      micHintListening: "Tap again to stop",
+      micHintStarting: "Starting mic...",
+      micHintDemo: "Sample demo running...",
+      btnDemo: "Try Sample Demo",
+      btnCopyUrl: "Copy Link for Chrome",
+      speakDisplayAria: "Large display message",
+      speakPlaceholder: "Type your message below or tap a quick phrase to show and speak it...",
+      speakInputLabel: "Type the sentence you want to speak",
+      speakInputPlaceholder: "Type what you want to say here...",
+      voiceLabel: "Voice:",
+      voiceAuto: "Auto (Best Available)",
+      voiceNone: "Default Browser Voice",
+      btnSpeak: "Speak",
+      btnFullscreen: "Fullscreen",
+      btnSpeakStop: "Stop Voice",
+      quickPhrasesTitle: "One-Tap Quick Phrases",
+      categoryTabsAria: "Place categories",
+      categories: {
+        hospital: "Hospital",
+        shop: "Shop",
+        school: "School",
+        emergency: "Emergency",
+        custom: "My Phrases"
+      },
+      customLabel: "Write a phrase to save on your device",
+      customPlaceholder: "Write a phrase to save (your name, emergency contact)...",
+      btnAddCustom: "Save Phrase",
+      customEmpty: "No saved phrases yet — type a sentence above (like your name or emergency contact) and tap Save Phrase. Works offline too.",
+      deletePhraseAria: "Delete phrase",
+      fullscreenAria: "Fullscreen message display",
+      btnFsSpeak: "Speak Again",
+      btnFsClose: "Close",
+      demoSentences: [
+        "Hello and welcome! How can I help you today?",
+        "Take your time — I am following every word clearly on screen.",
+        "If you prefer, we can write back and forth with zero trouble."
+      ],
+      quickPhrases: {
+        hospital: [
+          "I am hard of hearing. Could you please write that down?",
+          "I have pain here and need to see a doctor.",
+          "Could you write down the medication schedule clearly?",
+          "Where should I go for these lab tests?",
+          "I have an allergy to certain medications."
+        ],
+        shop: [
+          "Excuse me, how much does this cost?",
+          "Could you write the price on my phone?",
+          "Do you have this in another size or color?",
+          "I would like to pay by card, please.",
+          "Thank you very much! Have a great day."
+        ],
+        school: [
+          "I am deaf — could we communicate by text or signs?",
+          "Could you please repeat that slowly so I can follow?",
+          "Could you write the key point on the board?",
+          "I understand this part now, thank you.",
+          "Excuse me, may I step out for a moment?"
+        ],
+        emergency: [
+          "I need urgent help, please!",
+          "I am deaf and cannot hear — please help me.",
+          "Please call an ambulance immediately.",
+          "I am lost and need directions.",
+          "Please call my family using the number on my phone."
+        ]
+      },
+      alerts: {
+        unsupported: "This browser does not support live speech-to-text. Copy the link and open it in Google Chrome, allow the microphone, or try the Sample Demo.",
+        insecure: "This page is open over HTTP instead of HTTPS. Browsers require HTTPS (or localhost) for microphone access. Open the secure link or try the Sample Demo.",
+        denied: "Microphone permission was denied. Tap the lock/settings icon next to the URL in Google Chrome to allow the microphone, or try the Sample Demo.",
+        noDevice: "No microphone was detected on this device. Check your microphone settings or try the Sample Demo.",
+        busyDevice: "Your microphone is currently used by another app. Close the other app and try again, or try the Sample Demo.",
+        genericAccess: "Unable to access the microphone right now. Please open this app in Google Chrome and allow the microphone, or try the Sample Demo.",
+        networkOnline: "Your microphone is ready, but this browser (such as an embedded browser) is not connected to Google's speech service. Copy the link and open it in standard Google Chrome, or try the Sample Demo.",
+        networkOffline: "Live speech-to-text needs an internet connection. Reconnect to the internet, or use Type & Speak which works offline.",
+        startFailed: "Could not start the microphone right now. Open the link in standard Google Chrome and try again, or try the Sample Demo.",
+        fallbackError: "Microphone error ({err}). Please open the app in Google Chrome and allow microphone access, or try the Sample Demo."
+      },
+      toasts: {
+        langFallback: "Switching to general voice recognition...",
+        copiedUrl: "Link copied — open it in Google Chrome ✓",
+        copiedChat: "Conversation copied ✓",
+        copyFailed: "Could not copy automatically — please select and copy the text",
+        nothingToCopy: "No captions yet to copy",
+        cleared: "Captions cleared",
+        demoDone: "Sample demo finished ✓",
+        typeFirst: "Type a sentence first to speak it",
+        noTts: "Voice output is not supported in this browser, but your text is displayed in bold",
+        fullscreenEmpty: "Type or pick a phrase first to show it fullscreen",
+        customEmptyInput: "Write a phrase first to save it",
+        customDuplicate: "This phrase is already saved",
+        customSaved: "Phrase saved on your device ✓",
+        customSaveErr: "Could not save phrase to browser storage",
+        customDeleted: "Phrase deleted",
+        installed: "Sawtak Wasel installed on your device ✓",
+        langSwitched: "Switched to English"
+      }
+    },
 
-  // الجمل الجاهزة في شاشة «اكتب وانطق» مصنفة حسب المكان
-  const QUICK_PHRASES = {
-    hospital: [
-      "أنا مش بسمع كويس، ممكن تكتبلي الكلام من فضلك؟",
-      "عندي ألم هنا وعايز أكشف عند الدكتور.",
-      "ممكن تشرحلي مواعيد الدواء بالكتابة؟",
-      "محتاج أعمل التحاليل دي، أروح فين؟",
-      "أنا عندي حساسية من بعض الأدوية."
-    ],
-    shop: [
-      "لو سمحت، بكام الحاجة دي؟",
-      "ممكن تكتبلي السعر على الموبايل؟",
-      "عندك مقاس أو لون تاني من ده؟",
-      "عايز أدفع بالفيزا لو سمحت.",
-      "شكراً جداً لحضرتك، يومك سعيد."
-    ],
-    school: [
-      "أنا أصم، ممكن نكمل كلامنا بالكتابة أو الإشارة؟",
-      "ممكن تعيد الشرح بهدوء عشان أتابع الكلام؟",
-      "ممكن تكتب النقطة المهمة على السبورة؟",
-      "أنا فهمت الجزء ده، شكراً لحضرتك.",
-      "محتاج أستأذن لحظة لو سمحت."
-    ],
-    emergency: [
-      "محتاج مساعدة ضروري لو سمحت!",
-      "أنا أصم ومش بسمع، من فضلك ساعدني.",
-      "اتصل بالإسعاف حالاً لو سمحت.",
-      "أنا تايه ومحتاج أعرف الطريق.",
-      "اتصل بأهلي على الرقم اللي على موبايلي."
-    ]
+    ar: {
+      htmlLang: "ar-EG",
+      dir: "rtl",
+      speechLang: "ar-EG",
+      speechFallbackLang: "ar",
+      pageTitle: "صوتك واصل — تواصل أسهل في أي مكان",
+      brandTitle: "صوتك واصل",
+      brandSubtitle: "تواصل أسهل في أي مكان",
+      langToggleText: "English",
+      langToggleAria: "تغيير اللغة إلى الإنجليزية",
+      installApp: "ثبّت التطبيق",
+      wakeLockActive: "الشاشة مش هتقفل",
+      statusReady: "جاهز",
+      statusListening: "بيسمع دلوقتي...",
+      statusStartingMic: "جاري تشغيل المايك...",
+      statusDemo: "تجربة جاهزة شغالة...",
+      statusStopped: "متوقف",
+      modeTabsAria: "أوضاع التطبيق",
+      tabListen: "اسمع واكتب",
+      tabSpeak: "اكتب وانطق",
+      captionsAria: "الكلام المكتوب مباشرة",
+      captionsEmpty: "اضغط على زرار المايك تحت عشان الكلام يظهر هنا بخط كبير...",
+      controlsAria: "أدوات التحكم في الكلام",
+      btnStop: "إيقاف",
+      btnClear: "مسح",
+      btnCopy: "انسخ المحادثة",
+      fontControlsAria: "التحكم في حجم الخط",
+      fontDownText: "أ-",
+      fontDownAria: "تصغير الخط",
+      fontUpText: "أ+",
+      fontUpAria: "تكبير الخط",
+      micAria: "ابدأ الاستماع بالمايكروفون",
+      micHintIdle: "اضغط عشان يبدأ يسمع",
+      micHintListening: "اضغط تاني عشان توقف",
+      micHintStarting: "جاري تشغيل المايك...",
+      micHintDemo: "المثال الجاهز شغّال...",
+      btnDemo: "جرّب مثال جاهز",
+      btnCopyUrl: "انسخ الرابط لـ Chrome",
+      speakDisplayAria: "النص المعروض بخط كبير",
+      speakPlaceholder: "اكتب كلامك تحت أو اختار جملة جاهزة عشان تظهر هنا وتتنطق...",
+      speakInputLabel: "اكتب الجملة اللي عايز تنطقها",
+      speakInputPlaceholder: "اكتب اللي عايز تقوله هنا...",
+      voiceLabel: "الصوت:",
+      voiceAuto: "تلقائي (أفضل صوت طبيعي)",
+      voiceNone: "صوت المتصفح الافتراضي",
+      btnSpeak: "انطق",
+      btnFullscreen: "شاشة كاملة",
+      btnSpeakStop: "إيقاف الصوت",
+      quickPhrasesTitle: "جمل جاهزة بضغطة واحدة",
+      categoryTabsAria: "تصنيفات الأماكن",
+      categories: {
+        hospital: "مستشفى",
+        shop: "محل",
+        school: "مدرسة",
+        emergency: "طوارئ",
+        custom: "جُملي"
+      },
+      customLabel: "اكتب جملة جديدة عشان تحفظها على جهازك",
+      customPlaceholder: "اكتب جملة لحفظها (اسمك أو رقم طوارئ)...",
+      btnAddCustom: "حفظ الجملة",
+      customEmpty: "لسه مفيش جمل محفوظة — اكتب جملة فوق (زي اسمك أو رقم للطوارئ) واضغط «حفظ الجملة» عشان تفضل معاك حتى من غير نت.",
+      deletePhraseAria: "حذف الجملة",
+      fullscreenAria: "عرض الجملة بملء الشاشة",
+      btnFsSpeak: "انطق تاني",
+      btnFsClose: "إغلاق",
+      demoSentences: [
+        "أهلاً بحضرتك، نورت المكان!",
+        "ممكن توضحلي محتاج إيه بالظبط عشان أساعدك؟",
+        "خد وقتك خالص، وأنا متابع معاك الكلام خطوة بخطوة."
+      ],
+      quickPhrases: {
+        hospital: [
+          "أنا مش بسمع كويس، ممكن تكتبلي الكلام من فضلك؟",
+          "عندي ألم هنا وعايز أكشف عند الدكتور.",
+          "ممكن تشرحلي مواعيد الدواء بالكتابة؟",
+          "محتاج أعمل التحاليل دي، أروح فين؟",
+          "أنا عندي حساسية من بعض الأدوية."
+        ],
+        shop: [
+          "لو سمحت، بكام الحاجة دي؟",
+          "ممكن تكتبلي السعر على الموبايل؟",
+          "عندك مقاس أو لون تاني من ده؟",
+          "عايز أدفع بالفيزا لو سمحت.",
+          "شكراً جداً لحضرتك، يومك سعيد."
+        ],
+        school: [
+          "أنا أصم، ممكن نكمل كلامنا بالكتابة أو الإشارة؟",
+          "ممكن تعيد الشرح بهدوء عشان أتابع الكلام؟",
+          "ممكن تكتب النقطة المهمة على السبورة؟",
+          "أنا فهمت الجزء ده، شكراً لحضرتك.",
+          "محتاج أستأذن لحظة لو سمحت."
+        ],
+        emergency: [
+          "محتاج مساعدة ضروري لو سمحت!",
+          "أنا أصم ومش بسمع، من فضلك ساعدني.",
+          "اتصل بالإسعاف حالاً لو سمحت.",
+          "أنا تايه ومحتاج أعرف الطريق.",
+          "اتصل بأهلي على الرقم اللي على موبايلي."
+        ]
+      },
+      alerts: {
+        unsupported: "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في متصفح Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز.",
+        insecure: "الرابط مفتوح بـ HTTP مش HTTPS، والمتصفح بيقفل المايكروفون غير على رابط آمن (HTTPS أو localhost). افتح الرابط الآمن أو جرّب المثال الجاهز.",
+        denied: "تم رفض إذن المايكروفون. اضغط على علامة القفل أو الإعدادات جنب الرابط في Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز.",
+        noDevice: "الجهاز مش شايف مايكروفون متوصل حالياً. تأكد من توصيل المايك في إعدادات الجهاز، أو جرّب المثال الجاهز.",
+        busyDevice: "المايكروفون مستخدم حالياً في برنامج تاني. اقفل البرنامج التاني وجرّب تاني، أو جرّب المثال الجاهز.",
+        genericAccess: "مقدرش يوصل للمايكروفون حالياً. تأكد إنك فاتح التطبيق في Google Chrome وسمحت بالمايكروفون، أو جرّب المثال الجاهز.",
+        networkOnline: "المايك متاح، لكن المتصفح ده (مثل المتصفح الداخلي أو متصفحات غير Chrome) مش متصل بخدمة Google للصوت. انسخ الرابط وافتحه في متصفح Google Chrome العادي عشان يشتغل فوراً، أو جرّب المثال الجاهز.",
+        networkOffline: "تحويل الصوت لنص محتاج اتصال بالإنترنت. شغّل النت وجرّب تاني، أو استخدم شاشة «اكتب وانطق» اللي شغالة أوفلاين.",
+        startFailed: "مقدرش يشغّل المايك دلوقتي. انسخ الرابط وافتحه في متصفح Google Chrome العادي وجرّب تاني، أو جرّب المثال الجاهز.",
+        fallbackError: "حصلت مشكلة في تشغيل المايك ({err}). افتح التطبيق في متصفح Google Chrome وتأكد من إذن المايكروفون، أو جرّب المثال الجاهز."
+      },
+      toasts: {
+        langFallback: "جاري التحويل للغة العربية العامة...",
+        copiedUrl: "تم نسخ الرابط — افتحه في Google Chrome ✓",
+        copiedChat: "تم نسخ المحادثة ✓",
+        copyFailed: "مقدرش ينسخ تلقائي، جرّب تحدد النص بنفسك",
+        nothingToCopy: "مفيش كلام لسه عشان يتنسخ",
+        cleared: "تم مسح الكلام",
+        demoDone: "خلص المثال الجاهز ✓",
+        typeFirst: "اكتب جملة الأول عشان ينطقها",
+        noTts: "المتصفح مش بيدعم النطق الصوتي، بس الكلام ظاهر بخط كبير على الشاشة",
+        fullscreenEmpty: "اكتب جملة أو اختار جملة جاهزة الأول عشان نعرضها بملء الشاشة",
+        customEmptyInput: "اكتب جملة الأول عشان نحفظها",
+        customDuplicate: "الجملة دي محفوظة بالفعل",
+        customSaved: "تم حفظ الجملة على جهازك ✓",
+        customSaveErr: "تعذّر حفظ الجملة في ذاكرة المتصفح",
+        customDeleted: "تم حذف الجملة",
+        installed: "تم تثبيت «صوتك واصل» على جهازك ✓",
+        langSwitched: "تم التبديل للعربية"
+      }
+    }
   };
 
   /* ================= 2. ربط عناصر الصفحة ================= */
+  const brandTitle = document.getElementById("brand-title");
+  const brandSubtitle = document.getElementById("brand-subtitle");
+  const btnLang = document.getElementById("btn-lang");
   const btnInstall = document.getElementById("btn-install");
   const statusPill = document.getElementById("status-pill");
   const wakeLockPill = document.getElementById("wakelock-pill");
   const toastEl = document.getElementById("toast");
 
-  // أزرار وشاشات التنقل
+  const modeTabsNav = document.getElementById("mode-tabs");
   const tabListen = document.getElementById("tab-listen");
+  const tabListenLabel = document.getElementById("tab-listen-label");
   const tabSpeak = document.getElementById("tab-speak");
+  const tabSpeakLabel = document.getElementById("tab-speak-label");
   const panelListen = document.getElementById("panel-listen");
   const panelSpeak = document.getElementById("panel-speak");
 
-  // عناصر شاشة «اسمع واكتب»
   const speechAlert = document.getElementById("speech-alert");
   const speechAlertText = document.getElementById("speech-alert-text");
   const btnDemoAlert = document.getElementById("btn-demo-alert");
@@ -68,9 +302,11 @@
   const captionsEmpty = document.getElementById("captions-empty");
   const finalCaptionsEl = document.getElementById("final-captions");
   const interimCaptionEl = document.getElementById("interim-caption");
+  const controlsBar = document.getElementById("controls-bar");
   const btnStop = document.getElementById("btn-stop");
   const btnClear = document.getElementById("btn-clear");
   const btnCopy = document.getElementById("btn-copy");
+  const fontControls = document.getElementById("font-controls");
   const btnFontDown = document.getElementById("btn-font-down");
   const btnFontUp = document.getElementById("btn-font-up");
   const fontSizeBadge = document.getElementById("font-size-badge");
@@ -79,31 +315,37 @@
   const micHint = document.getElementById("mic-hint");
   const btnDemo = document.getElementById("btn-demo");
 
-  // عناصر شاشة «اكتب وانطق» والجمل الشخصية وملء الشاشة
   const speakDisplay = document.getElementById("speak-display");
   const speakDisplayText = document.getElementById("speak-display-text");
+  const speakInputLabel = document.getElementById("speak-input-label");
   const speakInput = document.getElementById("speak-input");
+  const voiceLabel = document.getElementById("voice-label");
+  const voiceSelect = document.getElementById("voice-select");
   const btnSpeak = document.getElementById("btn-speak");
+  const btnSpeakLabel = document.getElementById("btn-speak-label");
   const btnFullscreen = document.getElementById("btn-fullscreen");
   const btnSpeakStop = document.getElementById("btn-speak-stop");
   const btnSpeakClear = document.getElementById("btn-speak-clear");
+  const quickPhrasesTitle = document.getElementById("quick-phrases-title");
+  const categoryTabsNav = document.getElementById("category-tabs");
   const categoryButtons = document.querySelectorAll(".cat-btn");
   const customPhraseBox = document.getElementById("custom-phrase-box");
+  const customPhraseLabel = document.getElementById("custom-phrase-label");
   const customPhraseInput = document.getElementById("custom-phrase-input");
   const btnAddCustom = document.getElementById("btn-add-custom");
   const phrasesGrid = document.getElementById("phrases-grid");
 
-  // عناصر شاشة العرض الكاملة للي قدامك
   const fullscreenOverlay = document.getElementById("fullscreen-overlay");
   const fullscreenText = document.getElementById("fullscreen-text");
   const btnFsSpeak = document.getElementById("btn-fs-speak");
   const btnFsClose = document.getElementById("btn-fs-close");
 
   /* ================= 3. حالة التطبيق الحالية ================= */
+  let currentLang = loadSavedLang();
   let fontSize = 40;
   let finalLines = [];
   let recognition = null;
-  let recognitionLang = "ar-EG";
+  let recognitionLang = I18N[currentLang].speechLang;
   let shouldListen = false;
   let isListening = false;
   let isStartingMic = false;
@@ -114,11 +356,123 @@
   let wakeLockSentinel = null;
   let toastTimer = null;
   let activeCategory = "hospital";
-  let preferredArabicVoice = null;
+  let availableLangVoices = [];
+  let selectedVoiceURI = "auto";
   let deferredInstallPrompt = null;
   let customPhrases = loadCustomPhrases();
 
-  /* ================= 4. أدوات مساعدة (رسالة سريعة ونسخ وحالة الشريط العلوي) ================= */
+  function t() {
+    return I18N[currentLang];
+  }
+
+  /* ================= 4. حفظ وتبديل اللغة (الإنجليزي افتراضي) ================= */
+  function loadSavedLang() {
+    try {
+      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "ar" || saved === "en") {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "en";
+  }
+
+  function saveLang(lang) {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function applyLanguageUI() {
+    const dict = t();
+    document.documentElement.lang = dict.htmlLang;
+    document.documentElement.dir = dict.dir;
+    document.title = dict.pageTitle;
+
+    brandTitle.textContent = dict.brandTitle;
+    brandSubtitle.textContent = dict.brandSubtitle;
+    btnLang.textContent = dict.langToggleText;
+    btnLang.setAttribute("aria-label", dict.langToggleAria);
+    btnInstall.textContent = dict.installApp;
+    wakeLockPill.textContent = dict.wakeLockActive;
+
+    modeTabsNav.setAttribute("aria-label", dict.modeTabsAria);
+    tabListenLabel.textContent = dict.tabListen;
+    tabSpeakLabel.textContent = dict.tabSpeak;
+
+    captionsPanel.setAttribute("aria-label", dict.captionsAria);
+    captionsEmpty.textContent = dict.captionsEmpty;
+    controlsBar.setAttribute("aria-label", dict.controlsAria);
+    btnStop.textContent = dict.btnStop;
+    btnClear.textContent = dict.btnClear;
+    btnCopy.textContent = dict.btnCopy;
+
+    fontControls.setAttribute("aria-label", dict.fontControlsAria);
+    btnFontDown.textContent = dict.fontDownText;
+    btnFontDown.setAttribute("aria-label", dict.fontDownAria);
+    btnFontUp.textContent = dict.fontUpText;
+    btnFontUp.setAttribute("aria-label", dict.fontUpAria);
+
+    btnMic.setAttribute("aria-label", dict.micAria);
+    btnDemo.textContent = dict.btnDemo;
+    btnDemoAlert.textContent = dict.btnDemo;
+    btnCopyUrl.textContent = dict.btnCopyUrl;
+
+    speakDisplay.setAttribute("aria-label", dict.speakDisplayAria);
+    if (speakDisplayText.classList.contains("is-placeholder")) {
+      speakDisplayText.textContent = dict.speakPlaceholder;
+    }
+    speakInputLabel.textContent = dict.speakInputLabel;
+    speakInput.placeholder = dict.speakInputPlaceholder;
+    voiceLabel.textContent = dict.voiceLabel;
+    btnSpeakLabel.textContent = dict.btnSpeak;
+    btnFullscreen.textContent = dict.btnFullscreen;
+    btnSpeakStop.textContent = dict.btnSpeakStop;
+    btnSpeakClear.textContent = dict.btnClear;
+
+    quickPhrasesTitle.textContent = dict.quickPhrasesTitle;
+    categoryTabsNav.setAttribute("aria-label", dict.categoryTabsAria);
+    categoryButtons.forEach(function (catBtn) {
+      const key = catBtn.getAttribute("data-category");
+      if (dict.categories[key]) {
+        catBtn.textContent = dict.categories[key];
+      }
+    });
+
+    customPhraseLabel.textContent = dict.customLabel;
+    customPhraseInput.placeholder = dict.customPlaceholder;
+    btnAddCustom.textContent = dict.btnAddCustom;
+
+    fullscreenOverlay.setAttribute("aria-label", dict.fullscreenAria);
+    btnFsSpeak.textContent = dict.btnFsSpeak;
+    btnFsClose.textContent = dict.btnFsClose;
+
+    recognitionLang = dict.speechLang;
+    selectedVoiceURI = "auto";
+    updateListeningUI(false, dict.micHintIdle, dict.statusReady);
+    hideSpeechAlert();
+    populateVoiceList();
+    renderQuickPhrases(activeCategory);
+
+    if (!SpeechRecognitionAPI) {
+      showSpeechAlert(dict.alerts.unsupported);
+    }
+  }
+
+  btnLang.addEventListener("click", function () {
+    stopAllListening();
+    stopSpeakingVoice();
+    closeFullscreenDisplay();
+    currentLang = currentLang === "en" ? "ar" : "en";
+    saveLang(currentLang);
+    applyLanguageUI();
+    showToast(t().toasts.langSwitched);
+  });
+
+  /* ================= 5. أدوات مساعدة (رسالة سريعة ونسخ وحالة الشريط العلوي) ================= */
   function showToast(message) {
     toastEl.textContent = message;
     toastEl.hidden = false;
@@ -171,11 +525,11 @@
       return true;
     }
 
-    showToast("مقدرش ينسخ تلقائي، جرّب تحدد النص بنفسك");
+    showToast(t().toasts.copyFailed);
     return false;
   }
 
-  /* ================= 5. التحكم في حجم الخط (24px إلى 72px) ================= */
+  /* ================= 6. التحكم في حجم الخط (24px إلى 72px) ================= */
   function applyFontSize() {
     document.documentElement.style.setProperty("--caption-size", fontSize + "px");
     fontSizeBadge.textContent = fontSize + "px";
@@ -197,7 +551,7 @@
     }
   });
 
-  /* ================= 6. منع قفل الشاشة أثناء الاستماع (Screen Wake Lock) ================= */
+  /* ================= 7. منع قفل الشاشة أثناء الاستماع (Screen Wake Lock) ================= */
   async function requestWakeLock() {
     if (!("wakeLock" in navigator) || wakeLockSentinel) {
       return;
@@ -223,21 +577,20 @@
     try {
       await wakeLockSentinel.release();
     } catch (_err) {
-      // تجاهل أي خطأ بسيط أثناء تحرير القفل
+      // تجاهل
     } finally {
       wakeLockSentinel = null;
       wakeLockPill.hidden = true;
     }
   }
 
-  // إعادة تفعيل منع قفل الشاشة لو المستخدم رجع للتطبيق والمايك لسه شغال
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && (shouldListen || isDemoRunning)) {
       requestWakeLock();
     }
   });
 
-  /* ================= 7. التنقل بين الشاشتين (اسمع واكتب / اكتب وانطق) ================= */
+  /* ================= 8. التنقل بين الشاشتين ================= */
   function switchTab(mode) {
     const isListenTab = mode === "listen";
 
@@ -250,7 +603,7 @@
     panelSpeak.hidden = isListenTab;
 
     if (!isListenTab) {
-      stopAllListening("جاهز");
+      stopAllListening(t().statusReady);
     } else {
       stopSpeakingVoice();
       closeFullscreenDisplay();
@@ -265,7 +618,7 @@
     switchTab("speak");
   });
 
-  /* ================= 8. عرض الجمل في لوحة «اسمع واكتب» ================= */
+  /* ================= 9. عرض الجمل في لوحة «اسمع واكتب» ================= */
   function appendFinalLine(text) {
     const cleanText = text.trim();
     if (!cleanText) {
@@ -310,16 +663,15 @@
     setStatus(statusText, active);
   }
 
-  /* ================= 9. تشغيل تحويل الصوت لنص (Web Speech API) بتشخيص دقيق ================= */
+  /* ================= 10. تشغيل تحويل الصوت لنص (Web Speech API) ================= */
   const SpeechRecognitionAPI =
     window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-  // فحص إذن المايكروفون وجهاز الصوت الحقيقي قبل بدء التحويل
   async function verifyMicrophoneAccess() {
+    const alerts = t().alerts;
+
     if (!window.isSecureContext) {
-      showSpeechAlert(
-        "الرابط مفتوح بـ HTTP مش HTTPS، والمتصفح بيقفل المايكروفون غير على رابط آمن (HTTPS أو localhost). افتح الرابط الآمن أو جرّب المثال الجاهز."
-      );
+      showSpeechAlert(alerts.insecure);
       return false;
     }
 
@@ -329,7 +681,6 @@
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // نقفل المسار فوراً بعد ما اتأكدنا إن المايك موجود ومسموح بيه عشان SpeechRecognition ياخده
       stream.getTracks().forEach(function (track) {
         track.stop();
       });
@@ -337,27 +688,18 @@
     } catch (err) {
       const errName = err && err.name ? err.name : "";
       if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
-        showSpeechAlert(
-          "تم رفض إذن المايكروفون. اضغط على علامة القفل أو الإعدادات جنب الرابط في Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(alerts.denied);
       } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
-        showSpeechAlert(
-          "الجهاز مش شايف مايكروفون متوصل حالياً. تأكد من توصيل المايك في إعدادات الجهاز، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(alerts.noDevice);
       } else if (errName === "NotReadableError") {
-        showSpeechAlert(
-          "المايكروفون مستخدم حالياً في برنامج تاني. اقفل البرنامج التاني وجرّب تاني، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(alerts.busyDevice);
       } else {
-        showSpeechAlert(
-          "مقدرش يوصل للمايكروفون حالياً. تأكد إنك فاتح التطبيق في Google Chrome وسمحت بالمايكروفون، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(alerts.genericAccess);
       }
       return false;
     }
   }
 
-  // إنشاء نسخة SpeechRecognition جديدة نضيفة في كل جلسة لتجنب تعليق النسخ القديمة
   function createFreshRecognition(langCode) {
     const rec = new SpeechRecognitionAPI();
     rec.lang = langCode;
@@ -371,7 +713,7 @@
       isListening = true;
       consecutiveErrors = 0;
       hideSpeechAlert();
-      updateListeningUI(true, "اضغط تاني عشان توقف", "بيسمع دلوقتي...");
+      updateListeningUI(true, t().micHintListening, t().statusListening);
       requestWakeLock();
     };
 
@@ -395,8 +737,8 @@
 
     rec.onerror = function (event) {
       const err = event.error;
+      const dict = t();
 
-      // السكوت المؤقت مش خطأ حقيقي؛ نسيب المايك يكمل أو يعيد التشغيل تلقائياً
       if (err === "no-speech") {
         return;
       }
@@ -405,10 +747,9 @@
         return;
       }
 
-      // لو اللهجة المصرية غير مدعومة على جهاز معين نجرّب العربية العامة تلقائياً
-      if (err === "language-not-supported" && recognitionLang === "ar-EG") {
-        recognitionLang = "ar";
-        showToast("جاري التحويل للغة العربية العامة...");
+      if (err === "language-not-supported" && recognitionLang === dict.speechLang) {
+        recognitionLang = dict.speechFallbackLang;
+        showToast(dict.toasts.langFallback);
         return;
       }
 
@@ -417,33 +758,17 @@
       isListening = false;
       isStartingMic = false;
       clearTimeout(restartTimer);
-      updateListeningUI(false, "اضغط عشان يبدأ يسمع", "متوقف");
+      updateListeningUI(false, dict.micHintIdle, dict.statusStopped);
       releaseWakeLock();
 
       if (err === "not-allowed" || err === "service-not-allowed") {
-        showSpeechAlert(
-          "تم رفض إذن المايكروفون. افتح التطبيق في Google Chrome واسمح بالمايكروفون من إعدادات الموقع، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(dict.alerts.denied);
       } else if (err === "audio-capture") {
-        showSpeechAlert(
-          "مفيش مايكروفون شغّال أو متوصل حالياً. تأكد من المايكروفون في إعدادات الجهاز، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(dict.alerts.noDevice);
       } else if (err === "network") {
-        if (navigator.onLine) {
-          showSpeechAlert(
-            "المايك متاح، لكن المتصفح ده (مثل المتصفح الداخلي أو متصفحات غير Chrome) مش متصل بخدمة Google للصوت. انسخ الرابط وافتحه في متصفح Google Chrome العادي عشان يشتغل فوراً، أو جرّب المثال الجاهز."
-          );
-        } else {
-          showSpeechAlert(
-            "تحويل الصوت لنص محتاج اتصال بالإنترنت. شغّل النت وجرّب تاني، أو استخدم شاشة «اكتب وانطق» اللي شغالة أوفلاين."
-          );
-        }
+        showSpeechAlert(navigator.onLine ? dict.alerts.networkOnline : dict.alerts.networkOffline);
       } else {
-        showSpeechAlert(
-          "حصلت مشكلة في تشغيل المايك (" +
-            err +
-            "). افتح التطبيق في متصفح Google Chrome وتأكد من إذن المايكروفون، أو جرّب المثال الجاهز."
-        );
+        showSpeechAlert(dict.alerts.fallbackError.replace("{err}", err));
       }
     };
 
@@ -451,7 +776,6 @@
       isListening = false;
       isStartingMic = false;
 
-      // إعادة تشغيل تلقائي لو المستخدم ما داسش إيقاف (مهم على موبايل Chrome)
       if (shouldListen && consecutiveErrors < 3) {
         clearTimeout(restartTimer);
         restartTimer = setTimeout(function () {
@@ -463,7 +787,7 @@
             recognition.start();
           } catch (_err) {
             shouldListen = false;
-            updateListeningUI(false, "اضغط عشان يبدأ يسمع", "متوقف");
+            updateListeningUI(false, t().micHintIdle, t().statusStopped);
             releaseWakeLock();
           }
         }, 300);
@@ -471,7 +795,7 @@
       }
 
       if (!isDemoRunning) {
-        updateListeningUI(false, "اضغط عشان يبدأ يسمع", "جاهز");
+        updateListeningUI(false, t().micHintIdle, t().statusReady);
         releaseWakeLock();
       }
     };
@@ -480,10 +804,10 @@
   }
 
   async function startListening() {
+    const dict = t();
+
     if (!SpeechRecognitionAPI) {
-      showSpeechAlert(
-        "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في متصفح Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز."
-      );
+      showSpeechAlert(dict.alerts.unsupported);
       speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
@@ -495,16 +819,17 @@
     stopDemo(false);
     hideSpeechAlert();
     isStartingMic = true;
-    micHint.textContent = "جاري تشغيل المايك...";
-    setStatus("جاري تشغيل المايك...", true);
+    micHint.textContent = dict.micHintStarting;
+    setStatus(dict.statusStartingMic, true);
 
     const hasMic = await verifyMicrophoneAccess();
+    // منع تشغيل المايك لو المستخدم لغى أو بدّل التبويب أثناء فحص الإذن
     if (!isStartingMic) {
       return;
     }
     if (!hasMic) {
       isStartingMic = false;
-      updateListeningUI(false, "اضغط عشان يبدأ يسمع", "متوقف");
+      updateListeningUI(false, t().micHintIdle, t().statusStopped);
       speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
@@ -518,10 +843,8 @@
     } catch (_err) {
       shouldListen = false;
       isStartingMic = false;
-      updateListeningUI(false, "اضغط عشان يبدأ يسمع", "متوقف");
-      showSpeechAlert(
-        "مقدرش يشغّل المايك دلوقتي. انسخ الرابط وافتحه في متصفح Google Chrome العادي وجرّب تاني، أو جرّب المثال الجاهز."
-      );
+      updateListeningUI(false, t().micHintIdle, t().statusStopped);
+      showSpeechAlert(t().alerts.startFailed);
     }
   }
 
@@ -537,34 +860,34 @@
         recognition.onerror = null;
         recognition.stop();
       } catch (_err) {
-        // تجاهل لو كان متوقف بالفعل
+        // تجاهل
       }
       recognition = null;
     }
 
     isListening = false;
     setInterimText("");
-    updateListeningUI(false, "اضغط عشان يبدأ يسمع", nextStatus || "متوقف");
+    updateListeningUI(false, t().micHintIdle, nextStatus || t().statusStopped);
     releaseWakeLock();
   }
 
   btnMic.addEventListener("click", function () {
     if (shouldListen || isListening || isStartingMic) {
-      stopAllListening("متوقف");
+      stopAllListening(t().statusStopped);
     } else {
       startListening();
     }
   });
 
   btnStop.addEventListener("click", function () {
-    stopAllListening("متوقف");
+    stopAllListening(t().statusStopped);
   });
 
   btnCopyUrl.addEventListener("click", function () {
-    copyString(window.location.href, "تم نسخ الرابط — افتحه في Google Chrome ✓");
+    copyString(window.location.href, t().toasts.copiedUrl);
   });
 
-  /* ================= 10. وضع «جرّب مثال جاهز» كلمة كلمة ================= */
+  /* ================= 11. وضع المثال الجاهز كلمة كلمة ================= */
   function stopDemo(resetUI) {
     clearTimeout(demoTimer);
     demoTimer = null;
@@ -573,7 +896,7 @@
 
     if (wasRunning && resetUI) {
       setInterimText("");
-      updateListeningUI(false, "اضغط عشان يبدأ يسمع", "جاهز");
+      updateListeningUI(false, t().micHintIdle, t().statusReady);
       releaseWakeLock();
     }
   }
@@ -594,13 +917,14 @@
     isListening = false;
     stopDemo(false);
 
+    const sentences = t().demoSentences;
     isDemoRunning = true;
-    updateListeningUI(true, "المثال الجاهز شغّال...", "تجربة جاهزة شغالة...");
+    updateListeningUI(true, t().micHintDemo, t().statusDemo);
     requestWakeLock();
 
     let sentenceIdx = 0;
     let wordIdx = 0;
-    let words = DEMO_SENTENCES[0].split(" ");
+    let words = sentences[0].split(" ");
 
     function nextTick() {
       if (!isDemoRunning) {
@@ -611,76 +935,162 @@
 
       if (wordIdx < words.length) {
         setInterimText(words.slice(0, wordIdx).join(" "));
-        demoTimer = setTimeout(nextTick, 240);
+        demoTimer = setTimeout(nextTick, 220);
       } else {
         setInterimText("");
-        appendFinalLine(DEMO_SENTENCES[sentenceIdx]);
+        appendFinalLine(sentences[sentenceIdx]);
 
         sentenceIdx += 1;
-        if (sentenceIdx < DEMO_SENTENCES.length) {
+        if (sentenceIdx < sentences.length) {
           wordIdx = 0;
-          words = DEMO_SENTENCES[sentenceIdx].split(" ");
-          demoTimer = setTimeout(nextTick, 380);
+          words = sentences[sentenceIdx].split(" ");
+          demoTimer = setTimeout(nextTick, 360);
         } else {
           stopDemo(true);
-          showToast("خلص المثال الجاهز ✓");
+          showToast(t().toasts.demoDone);
         }
       }
     }
 
-    demoTimer = setTimeout(nextTick, 200);
+    demoTimer = setTimeout(nextTick, 180);
   }
 
   btnDemo.addEventListener("click", startDemo);
   btnDemoAlert.addEventListener("click", startDemo);
 
-  /* ================= 11. مسح الكلام ونسخ المحادثة ================= */
+  /* ================= 12. مسح الكلام ونسخ المحادثة ================= */
   btnClear.addEventListener("click", function () {
     stopDemo(true);
     finalLines = [];
     finalCaptionsEl.innerHTML = "";
     interimCaptionEl.textContent = "";
     captionsEmpty.hidden = false;
-    showToast("تم مسح الكلام");
+    showToast(t().toasts.cleared);
   });
 
   btnCopy.addEventListener("click", function () {
     if (finalLines.length === 0) {
-      showToast("مفيش كلام لسه عشان يتنسخ");
+      showToast(t().toasts.nothingToCopy);
       return;
     }
-    copyString(finalLines.join("\n"), "تم نسخ المحادثة ✓");
+    copyString(finalLines.join("\n"), t().toasts.copiedChat);
   });
 
-  /* ================= 12. شاشة «اكتب وانطق» والنطق العربي (SpeechSynthesis) ================= */
-  function loadArabicVoice() {
+  /* ================= 13. ترتيب ذكي للأصوات الطبيعية (Natural / Google / Neural) ================= */
+  function scoreVoice(voice, targetLang) {
+    const name = (voice.name || "").toLowerCase();
+    const vLang = (voice.lang || "").toLowerCase().replace("_", "-");
+    let score = 0;
+
+    // تفضيل الأصوات الطبيعية السحابية أو العصبية على الأصوات الآلية القديمة
+    if (/natural|neural|online|google|wavenet|enhanced|premium/.test(name)) {
+      score += 100;
+    }
+    if (targetLang === "ar") {
+      if (vLang === "ar-eg") score += 45;
+      else if (vLang.startsWith("ar-")) score += 25;
+      if (/salma|shakir|hamed|zariyah|laila|maged|tarik|mariam|amira/.test(name)) {
+        score += 35;
+      }
+    } else {
+      if (vLang === "en-us") score += 45;
+      else if (vLang === "en-gb") score += 30;
+      else if (vLang.startsWith("en-")) score += 20;
+      if (/aria|jenny|guy|samantha|google us english|zira|ava|andrew/.test(name)) {
+        score += 30;
+      }
+    }
+
+    // تقليل أولوية المحركات الآلية الضعيفة
+    if (/espeak|festival|mbrola|compact/.test(name)) {
+      score -= 40;
+    }
+    if (voice.localService === false) {
+      score += 15;
+    }
+    return score;
+  }
+
+  function populateVoiceList() {
     if (!("speechSynthesis" in window)) {
+      voiceSelect.innerHTML = "";
+      const opt = document.createElement("option");
+      opt.value = "auto";
+      opt.textContent = t().voiceNone;
+      voiceSelect.appendChild(opt);
+      voiceSelect.disabled = true;
       return;
     }
-    const voices = window.speechSynthesis.getVoices() || [];
-    preferredArabicVoice =
-      voices.find(function (v) {
-        return v.lang && v.lang.toLowerCase().replace("_", "-") === "ar-eg";
-      }) ||
-      voices.find(function (v) {
-        return v.lang && v.lang.toLowerCase().startsWith("ar");
-      }) ||
-      null;
+
+    const allVoices = window.speechSynthesis.getVoices() || [];
+    const prefix = currentLang === "ar" ? "ar" : "en";
+
+    availableLangVoices = allVoices
+      .filter(function (v) {
+        return v.lang && v.lang.toLowerCase().startsWith(prefix);
+      })
+      .sort(function (a, b) {
+        return scoreVoice(b, currentLang) - scoreVoice(a, currentLang);
+      });
+
+    voiceSelect.innerHTML = "";
+    voiceSelect.disabled = false;
+
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "auto";
+    if (availableLangVoices.length > 0) {
+      autoOpt.textContent = t().voiceAuto + " — " + availableLangVoices[0].name;
+    } else {
+      autoOpt.textContent = t().voiceNone;
+    }
+    voiceSelect.appendChild(autoOpt);
+
+    availableLangVoices.forEach(function (voice) {
+      const opt = document.createElement("option");
+      opt.value = voice.voiceURI || voice.name;
+      opt.textContent = voice.name + " (" + voice.lang + ")";
+      voiceSelect.appendChild(opt);
+    });
+
+    voiceSelect.value = selectedVoiceURI;
+    if (voiceSelect.selectedIndex === -1) {
+      voiceSelect.value = "auto";
+      selectedVoiceURI = "auto";
+    }
   }
+
+  function getChosenVoice() {
+    if (availableLangVoices.length === 0) {
+      populateVoiceList();
+    }
+    if (selectedVoiceURI !== "auto") {
+      const exact = availableLangVoices.find(function (v) {
+        return (v.voiceURI || v.name) === selectedVoiceURI;
+      });
+      if (exact) {
+        return exact;
+      }
+    }
+    return availableLangVoices[0] || null;
+  }
+
+  voiceSelect.addEventListener("change", function () {
+    selectedVoiceURI = voiceSelect.value || "auto";
+  });
 
   if ("speechSynthesis" in window) {
-    loadArabicVoice();
-    window.speechSynthesis.addEventListener("voiceschanged", loadArabicVoice);
+    populateVoiceList();
+    window.speechSynthesis.addEventListener("voiceschanged", populateVoiceList);
   }
 
+  /* ================= 14. شاشة «اكتب وانطق» والنطق الصوتي ================= */
   function showLargeSpeakText(text) {
     speakDisplayText.textContent = text;
     speakDisplayText.classList.remove("is-placeholder");
   }
 
   function resetSpeakDisplay() {
-    speakDisplayText.textContent =
-      "اكتب كلامك تحت أو اختار جملة جاهزة عشان تظهر هنا وتتنطق...";
+    speakDisplayText.textContent = t().speakPlaceholder;
     speakDisplayText.classList.add("is-placeholder");
     speakDisplay.classList.remove("is-speaking");
   }
@@ -707,7 +1117,7 @@
   function speakText(rawText) {
     const cleanText = rawText.trim();
     if (!cleanText) {
-      showToast("اكتب جملة الأول عشان ينطقها");
+      showToast(t().toasts.typeFirst);
       speakInput.focus();
       return;
     }
@@ -715,22 +1125,20 @@
     showLargeSpeakText(cleanText);
 
     if (!("speechSynthesis" in window)) {
-      showToast("المتصفح مش بيدعم النطق الصوتي، بس الكلام ظاهر بخط كبير على الشاشة");
+      showToast(t().toasts.noTts);
       return;
     }
 
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = "ar-EG";
-    utterance.rate = 0.95;
+    const chosenVoice = getChosenVoice();
+    utterance.lang = chosenVoice && chosenVoice.lang ? chosenVoice.lang : t().speechLang;
+    utterance.rate = currentLang === "ar" ? 0.94 : 0.98;
     utterance.pitch = 1;
 
-    if (!preferredArabicVoice) {
-      loadArabicVoice();
-    }
-    if (preferredArabicVoice) {
-      utterance.voice = preferredArabicVoice;
+    if (chosenVoice) {
+      utterance.voice = chosenVoice;
     }
 
     utterance.onstart = function () {
@@ -775,11 +1183,11 @@
     }
   });
 
-  /* ================= 13. شاشة العرض الكاملة للي قدامك ================= */
+  /* ================= 15. شاشة العرض الكاملة للي قدامك (مع Focus Trap) ================= */
   function openFullscreenDisplay() {
     const text = getActiveSpeakText();
     if (!text) {
-      showToast("اكتب جملة أو اختار جملة جاهزة الأول عشان نعرضها بملء الشاشة");
+      showToast(t().toasts.fullscreenEmpty);
       speakInput.focus();
       return;
     }
@@ -819,32 +1227,31 @@
     }
     if (event.key === "Tab") {
       const focusables = [btnFsSpeak, btnFsClose];
-      const currentIdx = focusables.indexOf(document.activeElement);
+      const activeIdx = focusables.indexOf(document.activeElement);
       event.preventDefault();
       if (event.shiftKey) {
-        const prevIdx = currentIdx <= 0 ? focusables.length - 1 : currentIdx - 1;
-        focusables[prevIdx].focus();
+        focusables[(activeIdx - 1 + focusables.length) % focusables.length].focus();
       } else {
-        const nextIdx = currentIdx === -1 || currentIdx >= focusables.length - 1 ? 0 : currentIdx + 1;
-        focusables[nextIdx].focus();
+        focusables[(activeIdx + 1) % focusables.length].focus();
       }
     }
   });
 
-  /* ================= 14. حفظ وعرض «جُملي الخاصة» في ذاكرة الجهاز (localStorage) ================= */
+  /* ================= 16. حفظ وعرض «جُملي الخاصة» في ذاكرة الجهاز ================= */
   function loadCustomPhrases() {
     try {
       const saved = window.localStorage.getItem(CUSTOM_STORAGE_KEY);
       const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed)
-        ? parsed
-            .filter(function (item) {
-              return typeof item === "string" && item.trim();
-            })
-            .map(function (item) {
-              return item.trim();
-            })
-        : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed
+        .filter(function (item) {
+          return typeof item === "string" && item.trim().length > 0;
+        })
+        .map(function (item) {
+          return item.trim();
+        });
     } catch (_err) {
       return [];
     }
@@ -854,26 +1261,26 @@
     try {
       window.localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customPhrases));
     } catch (_err) {
-      showToast("تعذّر حفظ الجملة في ذاكرة المتصفح");
+      showToast(t().toasts.customSaveErr);
     }
   }
 
   function addCustomPhrase() {
     const text = customPhraseInput.value.trim();
     if (!text) {
-      showToast("اكتب جملة الأول عشان نحفظها");
+      showToast(t().toasts.customEmptyInput);
       customPhraseInput.focus();
       return;
     }
     if (customPhrases.indexOf(text) !== -1) {
-      showToast("الجملة دي محفوظة بالفعل");
+      showToast(t().toasts.customDuplicate);
       return;
     }
     customPhrases.unshift(text);
     saveCustomPhrases();
     customPhraseInput.value = "";
     renderQuickPhrases("custom");
-    showToast("تم حفظ الجملة على جهازك ✓");
+    showToast(t().toasts.customSaved);
   }
 
   btnAddCustom.addEventListener("click", addCustomPhrase);
@@ -885,20 +1292,19 @@
     }
   });
 
-  /* ================= 15. عرض الجمل الجاهزة والشخصية حسب التصنيف ================= */
+  /* ================= 17. عرض الجمل الجاهزة والشخصية حسب التصنيف واللغة ================= */
   function renderQuickPhrases(category) {
     activeCategory = category;
     const isCustom = category === "custom";
     customPhraseBox.hidden = !isCustom;
     phrasesGrid.innerHTML = "";
 
-    const list = isCustom ? customPhrases : QUICK_PHRASES[category] || [];
+    const list = isCustom ? customPhrases : t().quickPhrases[category] || [];
 
     if (isCustom && list.length === 0) {
       const emptyEl = document.createElement("p");
       emptyEl.className = "phrases-empty";
-      emptyEl.textContent =
-        "لسه مفيش جمل محفوظة — اكتب جملة فوق (زي اسمك أو رقم للطوارئ) واضغط «حفظ الجملة» عشان تفضل معاك حتى من غير نت.";
+      emptyEl.textContent = t().customEmpty;
       phrasesGrid.appendChild(emptyEl);
       return;
     }
@@ -926,13 +1332,13 @@
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "phrase-delete-btn";
-        delBtn.setAttribute("aria-label", "حذف الجملة");
+        delBtn.setAttribute("aria-label", t().deletePhraseAria);
         delBtn.textContent = "×";
         delBtn.addEventListener("click", function () {
           customPhrases.splice(index, 1);
           saveCustomPhrases();
           renderQuickPhrases("custom");
-          showToast("تم حذف الجملة");
+          showToast(t().toasts.customDeleted);
         });
 
         row.appendChild(btn);
@@ -956,7 +1362,7 @@
     });
   });
 
-  /* ================= 16. دعم التثبيت على الموبايل والتشغيل أوفلاين (PWA) ================= */
+  /* ================= 18. دعم التثبيت على الموبايل والتشغيل أوفلاين (PWA) ================= */
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
     deferredInstallPrompt = event;
@@ -979,23 +1385,18 @@
 
   window.addEventListener("appinstalled", function () {
     btnInstall.hidden = true;
-    showToast("تم تثبيت «صوتك واصل» على جهازك ✓");
+    showToast(t().toasts.installed);
   });
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("./sw.js").catch(function () {
-        // لو التسجيل مش متاح في بيئة معينة، التطبيق يكمل شغّال عادي
+        // يكمل شغّال عادي لو التسجيل غير متاح
       });
     });
   }
 
-  /* ================= 17. التشغيل المبدئي عند فتح الصفحة ================= */
+  /* ================= 19. التشغيل المبدئي عند فتح الصفحة ================= */
   applyFontSize();
-  if (!SpeechRecognitionAPI) {
-    showSpeechAlert(
-      "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في متصفح Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز."
-    );
-  }
-  renderQuickPhrases(activeCategory);
+  applyLanguageUI();
 })();

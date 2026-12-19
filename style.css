@@ -1,0 +1,780 @@
+/* ================= الألوان والمتغيرات الأساسية للتطبيق ================= */
+:root {
+  --bg-dark: #0d2b33;
+  --surface: #123943;
+  --surface-soft: #184956;
+  --panel-caption: #071a20;
+  --primary: #0e7c86;
+  --primary-hover: #1396a2;
+  --accent: #f2a541;
+  --accent-hover: #f7b862;
+  --accent-text: #0d2b33;
+  --danger: #d9534f;
+  --danger-hover: #e56a66;
+  --text-final: #f8fbfc;
+  --text-interim: #97d7de;
+  --text-muted: #b0cfd5;
+  --border-subtle: rgba(14, 124, 134, 0.45);
+  --border-bright: rgba(242, 165, 65, 0.65);
+  --caption-size: 40px;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+}
+
+/* ================= إعدادات عامة وإزالة الهوامش الافتراضية ================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-dark);
+  color: var(--text-final);
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* إخفاء نص الوصف بصرياً مع إبقائه لقارئات الشاشة */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ================= الحاوية الرئيسية (الموبايل الأول) ================= */
+.app-shell {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 14px 14px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ================= الشريط العلوي واسم التطبيق ================= */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--text-final);
+  border: 2px solid var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-final);
+  line-height: 1.2;
+}
+
+.brand-text p {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text-final);
+}
+
+.pill-status.is-live {
+  background: rgba(242, 165, 65, 0.18);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pill-wakelock {
+  background: rgba(14, 124, 134, 0.28);
+  border-color: var(--primary-hover);
+  color: var(--text-interim);
+}
+
+/* ================= شريط التنقل بين الشاشتين ================= */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: var(--surface);
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+}
+
+.tab-btn {
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-final);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn.is-active {
+  background: var(--primary);
+  color: var(--text-final);
+  border-color: var(--accent);
+}
+
+/* ================= تنسيق الأزرار العامة (مقاس مريح للمس) ================= */
+.btn {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.tab-btn:focus-visible,
+.mic-btn:focus-visible,
+.cat-btn:focus-visible,
+.phrase-btn:focus-visible,
+.speak-input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--text-final);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+.btn-surface {
+  background: var(--surface-soft);
+  color: var(--text-final);
+  border-color: var(--border-subtle);
+}
+
+.btn-surface:hover:not(:disabled) {
+  background: #1f5c6b;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--border-bright);
+  min-height: 44px;
+  padding: 8px 18px;
+  font-size: 0.95rem;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(242, 165, 65, 0.14);
+}
+
+.btn-icon {
+  min-width: 52px;
+  padding: 8px 14px;
+  background: var(--surface-soft);
+  color: var(--text-final);
+  border-color: var(--border-subtle);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--primary);
+}
+
+/* ================= هيكل الشاشات ================= */
+.screen-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ================= كارت التنبيه في حالة عدم دعم المايك أو رفض الإذن ================= */
+.alert-card {
+  background: rgba(242, 165, 65, 0.14);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.alert-text {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-final);
+  line-height: 1.6;
+}
+
+/* ================= لوحة الكلام المباشر (اسمع واكتب) ================= */
+.captions-panel {
+  background: var(--panel-caption);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  min-height: 36vh;
+  max-height: 50vh;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.captions-panel.is-listening {
+  border-color: var(--accent);
+}
+
+.captions-empty {
+  margin: auto 0;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.85;
+  padding: 24px 10px;
+}
+
+.final-captions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* الجمل النهائية المثبتة بخط عريض وضخم */
+.caption-final {
+  margin: 0;
+  font-size: var(--caption-size);
+  font-weight: 800;
+  line-height: 1.42;
+  color: var(--text-final);
+  word-break: break-word;
+}
+
+/* الكلمات المؤقتة بلون أفتح قبل ما تثبت */
+.caption-interim {
+  margin: 10px 0 0;
+  font-size: var(--caption-size);
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--text-interim);
+  opacity: 0.88;
+  word-break: break-word;
+}
+
+.caption-interim:empty {
+  display: none;
+}
+
+/* ================= شريط أدوات التحكم وحجم الخط ================= */
+.controls-bar {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.45fr;
+  gap: 8px;
+}
+
+.font-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--panel-caption);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.font-badge {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent);
+  min-width: 64px;
+  text-align: center;
+  direction: ltr;
+}
+
+/* ================= منطقة زرار المايك والموجة الصوتية ================= */
+.mic-area {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* حركة الموجة الصوتية الخفيفة أثناء الاستماع */
+.sound-wave {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  opacity: 0.25;
+  transition: opacity 0.2s ease;
+}
+
+.sound-wave span {
+  display: block;
+  width: 6px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: scaleY(0.28);
+  transform-origin: center;
+}
+
+.sound-wave.is-active {
+  opacity: 1;
+}
+
+.sound-wave.is-active span {
+  animation: waveBounce 0.9s ease-in-out infinite;
+}
+
+.sound-wave.is-active span:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.sound-wave.is-active span:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.sound-wave.is-active span:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.sound-wave.is-active span:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.sound-wave.is-active span:nth-child(5) {
+  animation-delay: 0.56s;
+}
+
+@keyframes waveBounce {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* زرار المايك الدائري الكبير */
+.mic-btn {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  border: 4px solid var(--accent);
+  background: var(--primary);
+  color: var(--text-final);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s ease, transform 0.12s ease, color 0.2s ease;
+}
+
+.mic-btn:hover {
+  background: var(--primary-hover);
+}
+
+.mic-btn:active {
+  transform: scale(0.95);
+}
+
+.mic-btn.is-listening {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: #fff2db;
+}
+
+.mic-btn.is-listening::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  opacity: 0;
+  animation: micPulse 1.5s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes micPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.mic-hint {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-final);
+}
+
+/* ================= الشاشة الثانية: اكتب وانطق ================= */
+.speak-display {
+  background: var(--panel-caption);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  min-height: 150px;
+  max-height: 36vh;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: border-color 0.2s ease;
+}
+
+.speak-display.is-speaking {
+  border-color: var(--accent);
+}
+
+.speak-display-text {
+  margin: 0;
+  font-size: var(--caption-size);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text-final);
+  word-break: break-word;
+}
+
+.speak-display-text.is-placeholder {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.speak-input-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.speak-input {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-subtle);
+  background: var(--panel-caption);
+  color: var(--text-final);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.speak-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.speak-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto;
+  gap: 8px;
+}
+
+.btn-speak-main {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+/* ================= الجمل الجاهزة حسب المكان ================= */
+.quick-phrases {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.category-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.cat-btn {
+  min-height: 48px;
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--panel-caption);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cat-btn:hover {
+  color: var(--text-final);
+  border-color: var(--primary-hover);
+}
+
+.cat-btn.is-active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.phrases-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.phrase-btn {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-final);
+  font-family: inherit;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.phrase-btn:hover {
+  background: var(--primary);
+  border-color: var(--accent);
+}
+
+.phrase-btn:active {
+  transform: scale(0.985);
+}
+
+.phrase-btn.is-selected {
+  background: var(--primary);
+  border-color: var(--accent);
+}
+
+/* ================= رسالة التأكيد السريعة (Toast) ================= */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: var(--accent-text);
+  padding: 12px 22px;
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+  font-weight: 800;
+  z-index: 100;
+  max-width: 90vw;
+  text-align: center;
+}
+
+/* ================= تحسينات للشاشات الأكبر (تابلت وديسكتوب) ================= */
+@media (min-width: 768px) {
+  .app-shell {
+    padding: 22px 24px 36px;
+    gap: 18px;
+  }
+
+  .brand-text h1 {
+    font-size: 1.6rem;
+  }
+
+  .captions-panel {
+    min-height: 40vh;
+    max-height: 52vh;
+    padding: 26px 24px;
+  }
+
+  .controls-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .font-controls {
+    min-width: 220px;
+  }
+
+  .mic-btn {
+    width: 104px;
+    height: 104px;
+  }
+
+  .alert-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .phrases-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* احترام تفضيل تقليل الحركة لو المستخدم مفعّله في جهازه */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

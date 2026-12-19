@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar-EG" dir="rtl">
+<head>
+  <!-- إعدادات الصفحة واللغة العربية واتجاه اليمين للشمال -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d2b33">
+  <title>صوتك واصل — تواصل أسهل في أي مكان</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- الحاوية الرئيسية للتطبيق بتصميم يناسب الموبايل أولاً -->
+  <div class="app-shell">
+
+    <!-- الشريط العلوي: اسم التطبيق وحالة المايك ومنع قفل الشاشة -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>صوتك واصل</h1>
+          <p>تواصل أسهل في أي مكان</p>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <span id="status-pill" class="pill pill-status" aria-live="polite">جاهز</span>
+        <span id="wakelock-pill" class="pill pill-wakelock" hidden>الشاشة مش هتقفل</span>
+      </div>
+    </header>
+
+    <!-- شريط التنقل بين الشاشتين: اسمع واكتب / اكتب وانطق -->
+    <nav class="mode-tabs" role="tablist" aria-label="أوضاع التطبيق">
+      <button
+        id="tab-listen"
+        class="tab-btn is-active"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-listen"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <span>اسمع واكتب</span>
+      </button>
+
+      <button
+        id="tab-speak"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-speak"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <span>اكتب وانطق</span>
+      </button>
+    </nav>
+
+    <!-- المحتوى الرئيسي للشاشات -->
+    <main class="app-main">
+
+      <!-- ================= الشاشة الأولى: اسمع واكتب ================= -->
+      <section
+        id="panel-listen"
+        class="screen-panel"
+        role="tabpanel"
+        aria-labelledby="tab-listen"
+      >
+        <!-- رسالة تنبيه لطيفة لو المتصفح مش بيدعم المايك أو الإذن اترفض -->
+        <div id="speech-alert" class="alert-card" role="alert" hidden>
+          <p id="speech-alert-text" class="alert-text">
+            عشان المايك يشتغل صح، افتح التطبيق على متصفح Google Chrome واسمح باستخدام المايكروفون.
+          </p>
+          <button id="btn-demo-alert" class="btn btn-accent" type="button">
+            جرّب مثال جاهز
+          </button>
+        </div>
+
+        <!-- لوحة عرض الكلام المباشر بخط ضخم وتباين عالي -->
+        <div
+          id="captions-panel"
+          class="captions-panel"
+          role="region"
+          aria-label="الكلام المكتوب مباشرة"
+          aria-live="polite"
+        >
+          <p id="captions-empty" class="captions-empty">
+            اضغط على زرار المايك تحت عشان الكلام يظهر هنا بخط كبير...
+          </p>
+          <div id="final-captions" class="final-captions"></div>
+          <p id="interim-caption" class="caption-interim"></p>
+        </div>
+
+        <!-- شريط التحكم: إيقاف، مسح، نسخ المحادثة، وتكبير/تصغير الخط -->
+        <div class="controls-bar" aria-label="أدوات التحكم في الكلام">
+          <div class="action-buttons">
+            <button id="btn-stop" class="btn btn-danger" type="button" disabled>
+              إيقاف
+            </button>
+            <button id="btn-clear" class="btn btn-surface" type="button">
+              مسح
+            </button>
+            <button id="btn-copy" class="btn btn-primary" type="button">
+              انسخ المحادثة
+            </button>
+          </div>
+
+          <div class="font-controls" aria-label="التحكم في حجم الخط">
+            <button id="btn-font-down" class="btn btn-icon" type="button" aria-label="تصغير الخط">
+              أ-
+            </button>
+            <span id="font-size-badge" class="font-badge" aria-live="polite">40px</span>
+            <button id="btn-font-up" class="btn btn-icon" type="button" aria-label="تكبير الخط">
+              أ+
+            </button>
+          </div>
+        </div>
+
+        <!-- منطقة زرار المايك الدائري الكبير مع حركة الموجة الصوتية -->
+        <div class="mic-area">
+          <div id="sound-wave" class="sound-wave" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+
+          <button
+            id="btn-mic"
+            class="mic-btn"
+            type="button"
+            aria-pressed="false"
+            aria-label="ابدأ الاستماع بالمايكروفون"
+          >
+            <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </button>
+
+          <p id="mic-hint" class="mic-hint">اضغط عشان يبدأ يسمع</p>
+
+          <button id="btn-demo" class="btn btn-ghost" type="button">
+            جرّب مثال جاهز
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= الشاشة الثانية: اكتب وانطق ================= -->
+      <section
+        id="panel-speak"
+        class="screen-panel"
+        role="tabpanel"
+        aria-labelledby="tab-speak"
+        hidden
+      >
+        <!-- لوحة العرض الكبيرة للكلام اللي هيتنطق عشان اللي قدامك يقراه كمان -->
+        <div
+          id="speak-display"
+          class="speak-display"
+          role="region"
+          aria-label="النص المعروض بخط كبير"
+          aria-live="polite"
+        >
+          <p id="speak-display-text" class="speak-display-text is-placeholder">
+            اكتب كلامك تحت أو اختار جملة جاهزة عشان تظهر هنا وتتنطق...
+          </p>
+        </div>
+
+        <!-- صندوق الكتابة وزراير النطق والإيقاف والمسح -->
+        <div class="speak-input-card">
+          <label for="speak-input" class="sr-only">اكتب الجملة اللي عايز تنطقها</label>
+          <textarea
+            id="speak-input"
+            class="speak-input"
+            rows="2"
+            placeholder="اكتب اللي عايز تقوله هنا..."
+          ></textarea>
+
+          <div class="speak-actions">
+            <button id="btn-speak" class="btn btn-accent btn-speak-main" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <span>انطق</span>
+            </button>
+            <button id="btn-speak-stop" class="btn btn-danger" type="button" disabled>
+              إيقاف الصوت
+            </button>
+            <button id="btn-speak-clear" class="btn btn-surface" type="button">
+              مسح
+            </button>
+          </div>
+        </div>
+
+        <!-- الجمل الجاهزة المصنفة حسب المكان بضغطة واحدة -->
+        <div class="quick-phrases">
+          <h2 class="section-title">جمل جاهزة بضغطة واحدة</h2>
+
+          <div class="category-tabs" role="tablist" aria-label="تصنيفات الأماكن">
+            <button class="cat-btn is-active" type="button" role="tab" aria-selected="true" data-category="hospital">
+              مستشفى
+            </button>
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="shop">
+              محل
+            </button>
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="school">
+              مدرسة
+            </button>
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" data-category="emergency">
+              طوارئ
+            </button>
+          </div>
+
+          <div id="phrases-grid" class="phrases-grid" aria-live="polite"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- رسالة تأكيد خفيفة تظهر وتختفي لوحدها (مثل: تم النسخ) -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

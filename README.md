@@ -54,6 +54,7 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 - **Screen Wake Lock** keeps the phone screen awake during conversations, paired with a lightweight animated listening wave.
 - **Smart Microphone Diagnostics** detects HTTPS context, browser support, and permissions with clear instructions and a one-tap link copy button for Google Chrome.
 - **Built-in Demo Mode** streams sample sentences word-by-word so anyone can test live captions without a microphone.
+- **Smart Quick Replies (Added December 24, 2026):** Locally analyzes the latest heard sentence using on-device keyword matching (no external API) and suggests 4 one-tap reply buttons (pain/health, price/shopping, identity/contact, yes/no, or general) in the active UI language — tapping any reply switches to **Type & Speak** and speaks it aloud immediately.
 - **One-tap Copy Chat & Clear with Confirmation + Undo**, plus an inline microphone privacy note.
 
 ### 3. Type & Speak (`اكتب وانطق` — Text-to-Speech & Fullscreen Card)
@@ -122,5 +123,5 @@ Then open `http://localhost:8080`.
 
 - **التطبيق المباشر:** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
 - **مشاهدة فيديو العرض (1080p إنجليزي):** [https://sawtak-wasel.pages.dev/demo.html](https://sawtak-wasel.pages.dev/demo.html)
-- **شاشة «اسمع واكتب»:** تحويل مباشر للصوت لنص كبير (`24px`–`72px`) محفوظ في الجهاز مع منع قفل الشاشة ونسخ المحادثة والمثال الجاهز.
+- **شاشة «اسمع واكتب»:** تحويل مباشر للصوت لنص كبير (`24px`–`72px`) محفوظ في الجهاز مع منع قفل الشاشة ونسخ المحادثة والمثال الجاهز، بالإضافة إلى **ميزة الردود الذكية السريعة** (أُضيفت يوم 24/12/2026) التي تقترح 4 ردود فورية حسب معنى آخر جملة وتنطقها بضغطة واحدة.
 - **شاشة «اكتب وانطق»:** نطق عربي وإنجليزي ذكي مع اختيار أفضل صوت طبيعي وكشف تلقائي للغة الجملة، وجمل جاهزة مصنفة حسب المكان، وقسم «جُملي»، وبطاقة «شاشة كاملة» — وتعمل بالكامل بدون إنترنت بعد أول فتح.

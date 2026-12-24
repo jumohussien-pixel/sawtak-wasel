@@ -37,6 +37,40 @@
       tabSpeak: "Type & Speak",
       captionsAria: "Live captions",
       captionsEmpty: "Tap the microphone button below to see live speech captions here...",
+      smartRepliesTitle: "Smart Quick Replies",
+      smartRepliesAria: "Suggested smart quick replies",
+      smartReplies: {
+        pain: [
+          "The pain is in my chest",
+          "The pain is in my stomach",
+          "The pain is in my head",
+          "I can't tell where exactly"
+        ],
+        price: [
+          "Too expensive for me",
+          "Is there a discount?",
+          "I'll take it",
+          "Please write the price"
+        ],
+        identity: [
+          "I'll write my name now",
+          "I'll write my phone number",
+          "I'll write my address",
+          "One moment, here is my ID"
+        ],
+        yesno: [
+          "Yes",
+          "No",
+          "I'm not sure",
+          "Could you clarify?"
+        ],
+        general: [
+          "Okay, I understand",
+          "Could you repeat that?",
+          "Please write it down",
+          "Thank you"
+        ]
+      },
       controlsAria: "Caption controls",
       btnStop: "Stop",
       btnClear: "Clear",
@@ -187,6 +221,54 @@
       tabSpeak: "اكتب وانطق",
       captionsAria: "الكلام المكتوب مباشرة",
       captionsEmpty: "اضغط على زرار المايك تحت عشان الكلام يظهر هنا بخط كبير...",
+      smartRepliesTitle: "ردود ذكية سريعة",
+      smartRepliesAria: "ردود ذكية مقترحة حسب آخر جملة",
+      smartReplies: {
+        pain: [
+          "الألم في صدري",
+          "الألم في بطني",
+          "الألم في راسي",
+          "مش عارف أحدد"
+        ],
+        price: [
+          "غالي عليا",
+          "في خصم؟",
+          "هاخده",
+          "اكتب السعر لو سمحت"
+        ],
+        identity: [
+          "هكتبلك اسمي دلوقتي",
+          "هكتبلك رقم تليفوني",
+          "هكتبلك العنوان",
+          "لحظة هطلعلك البطاقة"
+        ],
+        yesno: [
+          "أيوه",
+          "لأ",
+          "مش متأكد",
+          "ممكن توضّح؟"
+        ],
+        general: [
+          "تمام، فهمت",
+          "ممكن تعيد؟",
+          "اكتبها لي لو سمحت",
+          "شكراً لحضرتك"
+        ]
+      },
+      smartRepliesFem: {
+        pain: [
+          "الألم في صدري",
+          "الألم في بطني",
+          "الألم في راسي",
+          "مش عارفة أحدد"
+        ],
+        yesno: [
+          "أيوه",
+          "لأ",
+          "مش متأكدة",
+          "ممكن توضّح؟"
+        ]
+      },
       controlsAria: "أدوات التحكم في الكلام",
       btnStop: "إيقاف",
       btnClear: "مسح",
@@ -371,6 +453,9 @@
   const captionsEmpty = document.getElementById("captions-empty");
   const finalCaptionsEl = document.getElementById("final-captions");
   const interimCaptionEl = document.getElementById("interim-caption");
+  const smartRepliesEl = document.getElementById("smart-replies");
+  const smartRepliesTitleEl = document.getElementById("smart-replies-title");
+  const smartRepliesGrid = document.getElementById("smart-replies-grid");
   const controlsBar = document.getElementById("controls-bar");
   const btnStop = document.getElementById("btn-stop");
   const btnClear = document.getElementById("btn-clear");
@@ -594,6 +679,8 @@
 
     captionsPanel.setAttribute("aria-label", dict.captionsAria);
     captionsEmpty.textContent = dict.captionsEmpty;
+    smartRepliesEl.setAttribute("aria-label", dict.smartRepliesAria);
+    smartRepliesTitleEl.textContent = dict.smartRepliesTitle;
     controlsBar.setAttribute("aria-label", dict.controlsAria);
     btnStop.textContent = dict.btnStop;
     btnClear.textContent = dict.btnClear;
@@ -659,6 +746,7 @@
     hideSpeechAlert();
     populateVoiceList();
     renderQuickPhrases(activeCategory);
+    updateSmartReplies();
 
     if (!SpeechRecognitionAPI) {
       showSpeechAlert(dict.alerts.unsupported);
@@ -764,7 +852,18 @@
       return;
     }
     try {
-      wakeLockSentinel = await navigator.wakeLock.request("screen");
+      const sentinel = await navigator.wakeLock.request("screen");
+      if (!shouldListen && !isDemoRunning) {
+        try {
+          await sentinel.release();
+        } catch (_releaseErr) {
+          // تجاهل
+        }
+        wakeLockSentinel = null;
+        wakeLockPill.hidden = true;
+        return;
+      }
+      wakeLockSentinel = sentinel;
       wakeLockPill.hidden = false;
       wakeLockSentinel.addEventListener("release", function () {
         wakeLockSentinel = null;
@@ -816,6 +915,7 @@
     } else {
       stopSpeakingVoice();
       closeFullscreenDisplay();
+      scrollCaptionsToBottom();
     }
     saveTab(isListenTab ? "listen" : "speak");
   }
@@ -849,6 +949,134 @@
     finalCaptionsEl.appendChild(lineEl);
 
     scrollCaptionsToBottom();
+    updateSmartReplies();
+  }
+
+  /* ================= 9ب. الردود الذكية السريعة (تحليل محلي بالكلمات المفتاحية فقط) ================= */
+  function normalizeForMatch(text) {
+    return (text || "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .trim();
+  }
+
+  function detectSmartReplyIntent(sentence) {
+    const raw = (sentence || "").trim();
+    const norm = normalizeForMatch(raw);
+    if (!norm) {
+      return null;
+    }
+
+    const padded = " " + norm.replace(/[،؟?!.,:;()[\]"'«»\-—]/g, " ") + " ";
+
+    // 1. أسئلة الألم والصحة
+    if (
+      / (?:و|ف|ب)?(?:ال)?(?:الم|المك|الام|دوا|دواء|دواك|علاج|دكتور|كشف|تعب|تعبان|تعبانه|مريض|مريضه|صداع|سخونيه|حراره|حساسيه|تنفس|صدر|صدرك|صدري|بطن|بطنك|بطني|راس|راسك|راسي|ظهر|ظهرك|ضهر|ضهرك|اسنان|سنان|مستشفي|عياده|ضغط|سكر) /.test(
+        padded
+      ) ||
+      /(وجع|بيوجع|توجع|موجوع|حاسس بايه|حاسه بايه|بتحس بايه|بتشتكي|\bpain\b|\bhurts?\b|\bach(?:e|es|ing)\b|\bsick\b|\bsymptoms?\b|\bfever\b|\bheadache\b|\bdizzy\b|\bmedicine\b|\bmedication\b|\bdoctor\b|\ballerg(?:y|ic)\b|\bchest\b|\bstomach\b|\bhead\b|\bthroat\b|\bbreath(?:e|ing)\b|\bhospital\b|\bclinic\b|\bunwell\b|where does it hurt|how do you feel)/.test(
+        norm
+      )
+    ) {
+      return "pain";
+    }
+
+    // 2. أسئلة السعر والشراء والدفع
+    if (
+      / (?:ب|ال)?(?:بكام|سعر|سعره|سعرها|تمن|تمنه|تمنها|جنيه|ريال|دولار|فلوس|حساب|حسابك|فاتوره|خصم|تخفيض|عرض|كاش|فيزا|كارت|ادفع|هتدفع|دفع|غالي|غاليه|رخيص|رخيصه|تكلفه|يكلف|مقاس|لون) /.test(
+        padded
+      ) ||
+      /(\bprice\b|\bcosts?\b|how much|\bdollars?\b|\bpounds?\b|\btotal\b|\bbill\b|\breceipt\b|\bdiscount\b|\bsale\b|\bcash\b|\bcard\b|\bpay(?:ment)?\b|\bexpensive\b|\bcheap\b|\bcharge\b|\bfee\b|\bsize\b|\bcolor\b|\bbuy\b)/.test(
+        norm
+      )
+    ) {
+      return "price";
+    }
+
+    // 3. أسئلة الاسم أو العنوان أو رقم التليفون أو البطاقة
+    if (
+      / (?:ال)?(?:اسمك|اسمه|اسم|عنوانك|عنوان|تليفون|تليفونك|تلفون|تلفونك|موبايل|موبايلك|رقمك|بطاقه|هويه|بياناتك|مكانك) /.test(
+        padded
+      ) ||
+      /(اسم حضرتك|ساكن فين|ساكنه فين|رقم التليفون|رقم الهاتف|الرقم القومي|your name|what(?:'s| is) your name|full name|\baddress\b|where do you live|phone number|your number|mobile number|\btelephone\b|contact number|your id|\bid card\b|\bidentity\b)/.test(
+        norm
+      )
+    ) {
+      return "identity";
+    }
+
+    // 4. أسئلة نعم أو لا
+    if (
+      /^(هل|هو|هي|انت|انتي|حضرتك|ممكن|ينفع|عايز|عايزه|محتاج|محتاجه|عندك|معاك|معاكي|فاهم|فاهمه|جاهز|جاهزه|موافق|موافقه|تحب|تحبي|تقدر|تقدري)(\s|$)/.test(
+        norm
+      ) ||
+      /(ولا لا|تمام كده|متاكد|متاكده| صح\s*[؟?]?$)/.test(norm) ||
+      /^(do|does|did|is|are|was|were|can|could|will|would|should|have|has|had|may|might)\b|\b(right\?|okay\?|ok\?|sure\?|ready\?|correct\?|agree\?|or not)\b/.test(
+        norm
+      )
+    ) {
+      return "yesno";
+    }
+
+    // 5. أي جملة عامة أخرى
+    return "general";
+  }
+
+  function getSmartRepliesForIntent(intent) {
+    const dict = t();
+    if (
+      currentLang === "ar" &&
+      arGender === "f" &&
+      dict.smartRepliesFem &&
+      dict.smartRepliesFem[intent]
+    ) {
+      return dict.smartRepliesFem[intent];
+    }
+    return (dict.smartReplies && dict.smartReplies[intent]) || dict.smartReplies.general;
+  }
+
+  function hideSmartReplies() {
+    smartRepliesEl.hidden = true;
+    smartRepliesGrid.innerHTML = "";
+    panelListen.classList.remove("has-smart-replies");
+  }
+
+  function updateSmartReplies() {
+    if (finalLines.length === 0) {
+      hideSmartReplies();
+      return;
+    }
+    const latestSentence = finalLines[finalLines.length - 1];
+    const intent = detectSmartReplyIntent(latestSentence);
+    if (!intent) {
+      hideSmartReplies();
+      return;
+    }
+
+    const replies = getSmartRepliesForIntent(intent);
+    smartRepliesGrid.innerHTML = "";
+    smartRepliesEl.setAttribute("data-intent", intent);
+
+    replies.forEach(function (replyText) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "smart-reply-btn";
+      btn.setAttribute("dir", "auto");
+      btn.textContent = replyText;
+      btn.addEventListener("click", function () {
+        switchTab("speak");
+        speakInput.value = replyText;
+        speakText(replyText);
+        speakDisplay.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      smartRepliesGrid.appendChild(btn);
+    });
+
+    smartRepliesEl.hidden = false;
+    panelListen.classList.add("has-smart-replies");
   }
 
   function setInterimText(text) {
@@ -1297,6 +1525,7 @@
     lastInterimText = "";
     interimCaptionEl.textContent = "";
     captionsEmpty.hidden = false;
+    hideSmartReplies();
     if (lastClearedLines.length > 0 || lastClearedInterim) {
       clearUndoBar.hidden = false;
       clearTimeout(clearUndoTimer);
@@ -1847,6 +2076,7 @@
       saveGender(arGender);
       syncGenderButtonsUI();
       renderQuickPhrases(activeCategory);
+      updateSmartReplies();
     });
   });
 

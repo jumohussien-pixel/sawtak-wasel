@@ -439,6 +439,106 @@ body {
   display: none;
 }
 
+/* ================= الردود الذكية السريعة (تحت الكلام المسموع) ================= */
+.smart-replies {
+  background: var(--surface);
+  border: 1.5px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.smart-replies-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.smart-replies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.smart-reply-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--text-final);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.smart-reply-btn:hover {
+  background: var(--primary);
+  border-color: var(--accent);
+}
+
+.smart-reply-btn:active {
+  transform: scale(0.97);
+}
+
+.smart-reply-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.screen-panel.has-smart-replies .captions-panel {
+  min-height: 76px;
+  max-height: 15vh;
+  padding: 6px 10px;
+}
+
+.screen-panel.has-smart-replies .controls-bar {
+  padding: 6px;
+  gap: 5px;
+}
+
+.screen-panel.has-smart-replies .controls-bar .btn {
+  min-height: 40px;
+  padding: 6px 8px;
+}
+
+.screen-panel.has-smart-replies .mic-area {
+  padding: 6px 10px;
+  gap: 4px;
+}
+
+.screen-panel.has-smart-replies .mic-btn {
+  width: 62px;
+  height: 62px;
+}
+
+.screen-panel.has-smart-replies .sound-wave {
+  height: 16px;
+}
+
+.screen-panel.has-smart-replies .mic-hint {
+  font-size: 0.96rem;
+}
+
+.screen-panel.has-smart-replies .btn-ghost {
+  min-height: 38px;
+  padding: 5px 14px;
+  font-size: 0.88rem;
+}
+
 /* ================= شريط أدوات التحكم وحجم الخط ================= */
 .controls-bar {
   background: var(--surface);
@@ -1081,10 +1181,27 @@ body {
     font-size: 1.6rem;
   }
 
-  .captions-panel {
-    min-height: 26vh;
-    max-height: 36vh;
+  .captions-panel,
+  .screen-panel.has-smart-replies .captions-panel {
+    min-height: 24vh;
+    max-height: 32vh;
     padding: 18px 22px;
+  }
+
+  .smart-replies {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .smart-replies-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .smart-reply-btn {
+    min-height: 48px;
+    padding: 8px 12px;
+    font-size: 0.98rem;
   }
 
   .captions-empty {
@@ -1124,14 +1241,16 @@ body {
     min-width: 220px;
   }
 
-  .mic-area {
+  .mic-area,
+  .screen-panel.has-smart-replies .mic-area {
     position: static;
     padding: 18px 16px;
     gap: 12px;
     box-shadow: none;
   }
 
-  .sound-wave {
+  .sound-wave,
+  .screen-panel.has-smart-replies .sound-wave {
     height: 30px;
   }
 
@@ -1139,7 +1258,8 @@ body {
     height: 28px;
   }
 
-  .mic-btn {
+  .mic-btn,
+  .screen-panel.has-smart-replies .mic-btn {
     width: 88px;
     height: 88px;
   }

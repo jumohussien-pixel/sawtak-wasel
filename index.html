@@ -128,6 +128,24 @@
           <p id="interim-caption" class="caption-interim" dir="auto"></p>
         </div>
 
+        <!-- تحذير خفيف عند ضعف وضوح الصوت أو التشويش بدون تعطيل المحادثة -->
+        <div id="noise-warning" class="speech-notice is-warning" role="status" aria-live="polite" hidden>
+          <span id="noise-warning-text" class="speech-notice-text">
+            Unclear audio — ask the speaker to repeat closer to the mic.
+          </span>
+          <button id="btn-noise-dismiss" class="btn btn-surface btn-notice" type="button" aria-label="Dismiss audio warning">
+            ×
+          </button>
+        </div>
+
+        <!-- ملاحظة تصحيح تلقائي خفيفة مع زر تراجع بضغطة واحدة -->
+        <div id="correction-bar" class="speech-notice is-correction" role="status" aria-live="polite" hidden>
+          <span id="correction-text" class="speech-notice-text" dir="auto"></span>
+          <button id="btn-correction-undo" class="btn btn-surface btn-notice" type="button">
+            Undo
+          </button>
+        </div>
+
         <!-- الردود الذكية السريعة المقترحة حسب آخر جملة وسياق المحادثة -->
         <div
           id="smart-replies"
@@ -254,6 +272,16 @@
           <div class="voice-row">
             <label id="voice-label" for="voice-select" class="voice-label">Voice:</label>
             <select id="voice-select" class="voice-select" aria-label="Select speaking voice"></select>
+          </div>
+
+          <!-- التحكم في سرعة النطق (بطيء / عادي / سريع) مع الحفظ التلقائي -->
+          <div class="speed-row">
+            <span id="speed-label" class="voice-label">Speed:</span>
+            <div id="speed-toggle" class="speed-toggle" role="group" aria-label="Speaking speed">
+              <button class="speed-btn" type="button" data-speed="slow" aria-pressed="false">Slow</button>
+              <button class="speed-btn is-active" type="button" data-speed="normal" aria-pressed="true">Normal</button>
+              <button class="speed-btn" type="button" data-speed="fast" aria-pressed="false">Fast</button>
+            </div>
           </div>
 
           <div class="speak-actions">

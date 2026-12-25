@@ -1,32 +1,31 @@
 # Handoff — Sawtak Wasel («صوتك واصل»)
 
 ## Goal
-Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task (`v11`, Dec 25, 2026) diagnosed and fixed live Gemini `upstream_error` (`404 NOT_FOUND` on `gemini-2.5-*`), switched `_worker.js` to `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`, added safe error-status diagnostics, sharpened the prompt (intent enum + no-echo rule), and tuned timeouts so all 4 live E2E sentences succeed from Gemini with instant local fallback intact.
+Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task (`v12`, Stage 3, Dec 25, 2026) upgraded hearing (conservative misrecognition correction + Undo, final-only punctuation, low-confidence/garbled noise warnings) and speaking (Egyptian-first voice ranking, localized voice labels, persistent Slow/Normal/Fast speed control, token-guarded non-overlapping TTS) without touching Stage 2's Gemini proxy or local fallback.
 
 ## Decisions
-- **Bug Fix (Fixed/Stuck Suggestions):** Added debounced live interim Smart Quick Replies updates (`550ms`) so replies refresh during continuous speech, and replaced the coarse 5-bucket matcher with a 12-intent weighted scorer + sub-intents (`pain_location`/`pain_duration`/`pain_severity`/`pain_medication`, `price_with_number`/`price_payment`/`price_ask`, etc.) + number/unit extraction + 6-turn conversation memory.
-- **Server-Side Gemini Proxy (`_worker.js` + `_routes.json`):** Same-origin Cloudflare Pages Worker serving `/api/smart-replies` and `/api/health` (`configured: true` in Production). Reads ONLY `env.GEMINI_API_KEY` (never in code/browser/logs), returns clean `not_configured` fallback when unset, logs/returns only sanitized HTTP status + uppercase Google `error.status` / `details[].reason` codes + model name on failure, enforces per-IP rate limits (15/min, 120/hr), 4KB max body, `6.5s` upstream timeout (`7s` client timeout in `app.js`), `maxOutputTokens: 512`, no-echo prompt rule + explicit intent enum, and strict 4-reply JSON validation using `gemini-3.5-flash-lite` (auto-fallback `gemini-3.1-flash-lite`).
-- **Live Diagnosis & Fix (Dec 25, 2026):** Diagnostic deploy (`29cb1728`) revealed Google returned `404 NOT_FOUND` on `gemini-2.5-flash-lite` / `gemini-2.5-flash` for this key; `v1beta/models` confirmed `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite` are active. After switching models, removing unsupported `temperature`, clarifying prompt intent enum / no-echo rule, and raising timeout `3.2s` → `6.5s` (`3.5s` → `7s` client), all 4 live E2E sentences returned `source: "gemini"` in `638–3292 ms` with `0` UI errors.
-- **Privacy & Safety:** Sends only heard text + up to 6 recent turns (never saved phrases/personal info). Bilingual privacy note under mic button. Emergency intents highlight urgent help reply #1; medical replies never diagnose.
-- **Benchmark:** Local 6-turn engine scored **80/80 (100% — 40/40 EN, 40/40 AR)**. Live Gemini verified on 4/4 E2E smoke-test sentences (`gemini-3.5-flash-lite`, `638–3292 ms`). Full 80-sentence Gemini benchmark pending.
+- **Misrecognition Correction + Undo (`app.js`, `index.html`, `style.css`):** 21 EN + 22 Egyptian AR context-anchored rules with numeric-signature guard (never alters numbers/prices) and name guard. Runs on final captions only (never interim/demo), shows compact `#correction-bar` with one-tap Undo restoring original punctuated text & refreshing Smart Quick Replies.
+- **Final-Only Punctuation (`applySentencePunctuation`):** Appends `?` (EN), `؟` (AR), or `.` on final captions only; interim text stays untouched while speaking.
+- **Noise Handling (`assessTranscriptQuality`):** Rejects garbled noise bursts (`repeated_chars`, `repeated_fragments`, `symbol_noise`, `broken_fragments`) with non-blocking `#noise-warning`; softens `0 < confidence < 0.55` lines (`.is-low-confidence` + `unclear`/`غير واضح` tag) and auto-clears warning on next clear sentence.
+- **Voices, Speed & Non-Overlapping TTS:** Upgraded `scoreVoice` (`ar-EG` +80, Salma/Shakir +50, natural/neural +120, eSpeak -60), added localized `formatVoiceLabel`, persistent `SPEECH_SPEED_STORAGE_KEY` (`slow`/`normal`/`fast`), and `activeSpeakToken` guarding all TTS timers/events so rapid taps never overlap.
+- **Stage 2 Preserved:** `_worker.js` (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`, `6.5s` server / `7s` client timeout, `/api/health` `configured: true`) untouched; no new data sent to any server.
+- **Benchmarks:** Local 6-turn Smart Quick Replies **80/80 (100%)**; Stage 3 misrecognition proof **20/20 fixed, 10/10 controls kept, 0 wrong changes**; 12 mobile screenshots (`360×740` & `390×844`) clean with `#btn-mic` always above the fold (`micBottom <= 688px`).
 
 ## Modified Files
-- `_worker.js` — switched to `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`, removed unsupported `temperature`, bumped `maxOutputTokens` to `512` and `UPSTREAM_TIMEOUT_MS` to `6500`, added sanitized upstream error status/code/model diagnostics, and added explicit intent enum + no-echo reply rule.
-- `_routes.json` — routes only `/api/*` to `_worker.js`.
-- `app.js` — raised `SMART_REPLIES_TIMEOUT_MS` from `3500` to `7000` (local replies still appear at `0ms`).
-- `index.html` — `#smart-replies-status` badge and `#mic-privacy-note` (unchanged in v11).
-- `style.css` — Smart Quick Replies styles (unchanged in v11).
-- `sw.js` — bumped cache to `sawtak-wasel-v11`.
-- `README.md` — updated dated 25/12/2026 with `gemini-3.5-flash-lite`, `6.5s`/`7s` timeouts, safe diagnostics, and live 4/4 smoke-test result.
-- `HANDOFF.md` — updated to `v11`.
+- `index.html` — added `#noise-warning`, `#correction-bar`, and `.speed-row` (`Slow` / `Normal` / `Fast`).
+- `style.css` — added `.speech-notice`, `.caption-final.is-low-confidence`, `.caption-unclear-tag`, `.speed-row`/`.speed-toggle`/`.speed-btn`, and compact mobile layout when notice + Smart Quick Replies appear together.
+- `app.js` — added `correctMisrecognitions`, `applySentencePunctuation`, `assessTranscriptQuality`, `#correction-bar` Undo + `#noise-warning` wiring, upgraded `scoreVoice`/`formatVoiceLabel`, persistent `speechSpeed`, and `activeSpeakToken` TTS guard.
+- `sw.js` — bumped cache to `sawtak-wasel-v12`.
+- `README.md` — documented Stage 3 features and 30-case proof dated 25/12/2026.
+- `HANDOFF.md` — updated to `v12`.
 
 ## Latest Commit / Version
-- App version: `v11` (`sw.js` cache `sawtak-wasel-v11`), Cloudflare Pages Production deployment `82c848e6-bc13-4312-9c38-47084f17649e` (`https://sawtak-wasel.pages.dev`, `/api/health` returns `configured: true`).
+- App version: `v12` (`sw.js` cache `sawtak-wasel-v12`), pushed to `origin/main` and deployed to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (`/api/health` `configured: true`).
 
 ## Risks
-- Gemini free-tier latency can spike above `3s` (observed `3292 ms` on one Arabic request), so `6.5s` server / `7s` client timeouts are kept with instant `0ms` local fallback on any timeout, quota `429`, or error.
-- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP verified live Production on `390x844`.
-- Note: `AGENTS.md` had an external modification left untouched and unstaged.
+- Web Speech API `confidence` is `0` on some Android/Chrome builds when confidence isn't reported; `assessTranscriptQuality` intentionally treats only `0 < confidence < 0.55` as low confidence so valid `confidence === 0` transcripts aren't falsely flagged.
+- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP verified all scenarios on `360x740` and `390x844`.
+- `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Optionally run the full 80-sentence accuracy benchmark against the live Gemini proxy (respecting 15 req/min rate limit) or move to the next product feature.
+Ready for Stage 4 or user's next requested feature/polish (or optional full 80-sentence paced live Gemini benchmark).

@@ -424,6 +424,26 @@ body {
   word-break: break-word;
 }
 
+.caption-final.is-low-confidence {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-style: italic;
+}
+
+.caption-unclear-tag {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(242, 165, 65, 0.2);
+  border: 1px solid var(--border-bright);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-style: normal;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
 /* الكلمات المؤقتة بلون أفتح قبل ما تثبت */
 .caption-interim {
   margin: 10px 0 0;
@@ -558,9 +578,100 @@ body {
 }
 
 .screen-panel.has-smart-replies .captions-panel {
-  min-height: 76px;
-  max-height: 15vh;
+  min-height: 70px;
+  max-height: 14vh;
   padding: 6px 10px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies {
+  gap: 5px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .captions-panel {
+  min-height: 54px;
+  max-height: 11vh;
+  padding: 4px 10px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .smart-replies {
+  padding: 5px 6px;
+  gap: 4px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .smart-reply-btn {
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 0.86rem;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .controls-bar {
+  padding: 4px 6px;
+  gap: 4px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .controls-bar .btn {
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 0.9rem;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .font-controls {
+  padding: 3px 8px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .mic-area {
+  padding: 4px 8px;
+  gap: 2px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .mic-btn {
+  width: 56px;
+  height: 56px;
+}
+
+.screen-panel.has-speech-notice.has-smart-replies .sound-wave {
+  height: 12px;
+}
+
+.speech-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+.speech-notice.is-correction {
+  border-color: rgba(14, 124, 134, 0.7);
+  background: rgba(14, 124, 134, 0.18);
+  color: var(--text-final);
+}
+
+.speech-notice.is-warning {
+  border-color: var(--border-bright);
+  background: rgba(242, 165, 65, 0.16);
+  color: var(--text-final);
+}
+
+.speech-notice-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.btn-notice {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  flex-shrink: 0;
 }
 
 .screen-panel.has-smart-replies .controls-bar {
@@ -919,6 +1030,53 @@ body {
   font-weight: 700;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.speed-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.speed-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--panel-caption);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.speed-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.speed-btn:hover {
+  color: var(--text-final);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.speed-btn.is-active {
+  background: var(--primary);
+  color: var(--text-final);
+  border-color: var(--accent);
+}
+
+.speed-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .speak-actions {
@@ -1337,13 +1495,15 @@ body {
     grid-template-columns: 1.3fr 1fr 1fr auto;
   }
 
-  .voice-row {
+  .voice-row,
+  .speed-row {
     flex-direction: row;
     align-items: center;
     gap: 10px;
   }
 
-  .voice-select {
+  .voice-select,
+  .speed-toggle {
     flex: 1;
     width: auto;
     font-size: 0.95rem;

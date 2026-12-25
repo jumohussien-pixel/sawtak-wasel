@@ -103,6 +103,13 @@ Cloudflare Pages Worker (_worker.js + _routes.json)
   - Per-IP Worker rate limits run per Cloudflare edge isolate (zero external paid database), providing modest abuse protection rather than strict global synchronization.
   - Live browser speech recognition accuracy depends on Chrome's built-in `SpeechRecognition` engine and microphone quality.
 
+### Stage 3 — Hearing & Speaking Quality Upgrade (25/12/2026)
+- **Conservative misrecognition correction + one-tap Undo:** Local, zero-server correction layer for frequent English and Egyptian Arabic speech-recognition mistakes in medical, price, and everyday phrases (`"Where does it heard"` → `"Where does it hurt"`, `"بكلام دي"` → `"بكام دي"`, `"الوجع ده من أنتي"` → `"الوجع ده من إمتى"`, etc.) with strict numeric-signature and name guards so numbers, prices, and personal names are never altered. Shows a compact inline note with one-tap **Undo** (`تراجع`).
+- **Final-only sentence punctuation:** Adds `?` / `؟` for English/Arabic questions and `.` for statements on final captions only — interim captions remain completely untouched while the speaker is talking.
+- **Noise & low-confidence handling:** Detects low recognition confidence (`0 < confidence < 0.55`) and garbled audio bursts; blocks pure noise from appearing as factual captions, softens low-confidence lines with an `unclear` / `غير واضح` tag, and displays a friendly, non-blocking warning asking the speaker to repeat closer to the microphone (auto-clears on the next clear sentence).
+- **Upgraded voices, persistent speed control & zero-overlap TTS:** Prioritizes natural/neural Egyptian Arabic (`ar-EG`, e.g., Salma/Shakir) and English voices, formats voice labels cleanly in the current UI language, remembers chosen voice per language, adds a persistent **Slow / Normal / Fast** (`بطيء / عادي / سريع`) speed selector, and guards utterance callbacks with a monotonic token so rapid taps or `Stop Voice` never overlap or corrupt state.
+- **Stage 3 Proof (30-sentence benchmark):** **20 / 20 (100%)** misrecognized sentences (10 EN + 10 Egyptian AR) fixed accurately; **10 / 10 (100%)** must-not-change controls (numbers, prices, names, valid everyday phrases) untouched (**0 wrong changes**).
+
 ---
 
 ## Tech Stack

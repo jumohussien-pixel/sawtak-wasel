@@ -13,6 +13,7 @@
   const CATEGORY_STORAGE_KEY = "sawtak_wasel_category_v1";
   const GENDER_STORAGE_KEY = "sawtak_wasel_ar_gender_v1";
   const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
+  const SPEECH_SPEED_STORAGE_KEY = "sawtak_wasel_speed_v1";
   const SMART_REPLIES_PROXY_URL = "/api/smart-replies";
   const SMART_REPLIES_TIMEOUT_MS = 7000;
   const CONVERSATION_MEMORY_LIMIT = 6;
@@ -44,6 +45,11 @@
       smartRepliesAria: "Suggested smart quick replies",
       smartRepliesLoading: "Refining...",
       smartRepliesAiBadge: "Gemini AI",
+      correctionPrefix: "Fixed:",
+      correctionUndo: "Undo",
+      noiseWarning: "Unclear audio — ask the speaker to repeat closer to the mic.",
+      noiseDismissAria: "Dismiss audio warning",
+      lowConfidenceTag: "unclear",
       controlsAria: "Caption controls",
       btnStop: "Stop",
       btnClear: "Clear",
@@ -73,8 +79,15 @@
       speakInputPlaceholder: "Type what you want to say here...",
       voiceLabel: "Voice:",
       voiceSelectAria: "Select English speaking voice",
-      voiceAuto: "Auto",
+      voiceAuto: "Auto (Best)",
       voiceNone: "Default Browser Voice",
+      speedLabel: "Speed:",
+      speedGroupAria: "Speaking speed",
+      speeds: {
+        slow: "Slow",
+        normal: "Normal",
+        fast: "Fast"
+      },
       btnSpeak: "Speak",
       btnFullscreen: "Fullscreen",
       btnSpeakStop: "Stop Voice",
@@ -168,6 +181,7 @@
         installed: "Sawtak Wasel installed on your device ✓",
         alreadyInstalled: "Sawtak Wasel is already installed ✓",
         installUnavailable: "Install isn't available here. Open your browser menu and choose \"Install app\" or \"Add to Home Screen\".",
+        correctionUndone: "Original text restored",
         langSwitched: "Switched to English"
       }
     },
@@ -198,6 +212,11 @@
       smartRepliesAria: "ردود ذكية مقترحة حسب آخر جملة",
       smartRepliesLoading: "جاري التحسين...",
       smartRepliesAiBadge: "Gemini AI",
+      correctionPrefix: "تم التصحيح:",
+      correctionUndo: "تراجع",
+      noiseWarning: "الصوت غير واضح — اطلب من المتحدث يقرّب من المايك ويعيد الكلام.",
+      noiseDismissAria: "إخفاء تنبيه وضوح الصوت",
+      lowConfidenceTag: "غير واضح",
       controlsAria: "أدوات التحكم في الكلام",
       btnStop: "إيقاف",
       btnClear: "مسح",
@@ -227,8 +246,15 @@
       speakInputPlaceholder: "اكتب اللي عايز تقوله هنا...",
       voiceLabel: "الصوت:",
       voiceSelectAria: "اختيار صوت النطق العربي",
-      voiceAuto: "تلقائي",
+      voiceAuto: "تلقائي (الأفضل)",
       voiceNone: "صوت المتصفح الافتراضي",
+      speedLabel: "السرعة:",
+      speedGroupAria: "سرعة النطق الصوتي",
+      speeds: {
+        slow: "بطيء",
+        normal: "عادي",
+        fast: "سريع"
+      },
       btnSpeak: "انطق",
       btnFullscreen: "شاشة كاملة",
       btnSpeakStop: "إيقاف الصوت",
@@ -352,6 +378,7 @@
         installed: "تم تثبيت «صوتك واصل» على جهازك ✓",
         alreadyInstalled: "«صوتك واصل» متثبّت بالفعل على جهازك ✓",
         installUnavailable: "التثبيت غير متاح هنا. افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».",
+        correctionUndone: "تم استرجاع النص الأصلي",
         langSwitched: "تم التبديل للعربية"
       }
     }
@@ -382,6 +409,12 @@
   const captionsEmpty = document.getElementById("captions-empty");
   const finalCaptionsEl = document.getElementById("final-captions");
   const interimCaptionEl = document.getElementById("interim-caption");
+  const noiseWarningBar = document.getElementById("noise-warning");
+  const noiseWarningTextEl = document.getElementById("noise-warning-text");
+  const btnNoiseDismiss = document.getElementById("btn-noise-dismiss");
+  const correctionBar = document.getElementById("correction-bar");
+  const correctionTextEl = document.getElementById("correction-text");
+  const btnCorrectionUndo = document.getElementById("btn-correction-undo");
   const smartRepliesEl = document.getElementById("smart-replies");
   const smartRepliesTitleEl = document.getElementById("smart-replies-title");
   const smartRepliesStatusEl = document.getElementById("smart-replies-status");
@@ -414,6 +447,9 @@
   const speakInput = document.getElementById("speak-input");
   const voiceLabel = document.getElementById("voice-label");
   const voiceSelect = document.getElementById("voice-select");
+  const speedLabel = document.getElementById("speed-label");
+  const speedToggle = document.getElementById("speed-toggle");
+  const speedButtons = document.querySelectorAll(".speed-btn");
   const btnSpeak = document.getElementById("btn-speak");
   const btnSpeakLabel = document.getElementById("btn-speak-label");
   const btnFullscreen = document.getElementById("btn-fullscreen");
@@ -440,6 +476,7 @@
   let currentLang = loadSavedLang();
   let fontSize = loadSavedFontSize();
   let finalLines = [];
+  let lastCorrectionRecord = null;
   let conversationTurns = [];
   let lastClearedTurns = [];
   let smartReplyRequestId = 0;
@@ -463,8 +500,10 @@
   let toastTimer = null;
   let speechCheckTimer = null;
   let speakStartTimer = null;
+  let activeSpeakToken = 0;
   let activeCategory = loadSavedCategory();
   let arGender = loadSavedGender();
+  let speechSpeed = loadSavedSpeed();
   let availableLangVoices = [];
   let selectedVoiceURI = loadSavedVoice(currentLang);
   let deferredInstallPrompt = null;
@@ -597,6 +636,26 @@
     }
   }
 
+  function loadSavedSpeed() {
+    try {
+      const saved = window.localStorage.getItem(SPEECH_SPEED_STORAGE_KEY);
+      if (saved === "slow" || saved === "normal" || saved === "fast") {
+        return saved;
+      }
+    } catch (_err) {
+      // تجاهل
+    }
+    return "normal";
+  }
+
+  function saveSpeed(speed) {
+    try {
+      window.localStorage.setItem(SPEECH_SPEED_STORAGE_KEY, speed);
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
   function applyLanguageUI() {
     const dict = t();
     document.documentElement.lang = dict.htmlLang;
@@ -616,6 +675,14 @@
 
     captionsPanel.setAttribute("aria-label", dict.captionsAria);
     captionsEmpty.textContent = dict.captionsEmpty;
+    noiseWarningTextEl.textContent = dict.noiseWarning;
+    btnNoiseDismiss.setAttribute("aria-label", dict.noiseDismissAria);
+    btnCorrectionUndo.textContent = dict.correctionUndo;
+    if (lastCorrectionRecord && !correctionBar.hidden) {
+      const arrow = currentLang === "ar" ? " ← " : " → ";
+      correctionTextEl.textContent =
+        dict.correctionPrefix + " \"" + lastCorrectionRecord.from + "\"" + arrow + "\"" + lastCorrectionRecord.to + "\"";
+    }
     smartRepliesEl.setAttribute("aria-label", dict.smartRepliesAria);
     smartRepliesTitleEl.textContent = dict.smartRepliesTitle;
     controlsBar.setAttribute("aria-label", dict.controlsAria);
@@ -652,6 +719,15 @@
     speakInput.placeholder = dict.speakInputPlaceholder;
     voiceLabel.textContent = dict.voiceLabel;
     voiceSelect.setAttribute("aria-label", dict.voiceSelectAria);
+    speedLabel.textContent = dict.speedLabel;
+    speedToggle.setAttribute("aria-label", dict.speedGroupAria);
+    speedButtons.forEach(function (sBtn) {
+      const key = sBtn.getAttribute("data-speed");
+      if (dict.speeds && dict.speeds[key]) {
+        sBtn.textContent = dict.speeds[key];
+      }
+    });
+    syncSpeedButtonsUI();
     btnSpeakLabel.textContent = dict.btnSpeak;
     btnFullscreen.textContent = dict.btnFullscreen;
     btnSpeakStop.textContent = dict.btnSpeakStop;
@@ -696,6 +772,8 @@
     closeFullscreenDisplay();
     hideClearConfirmBar();
     hideClearUndoBar();
+    hideCorrectionBar();
+    hideNoiseWarning();
     currentLang = currentLang === "en" ? "ar" : "en";
     saveLang(currentLang);
     applyLanguageUI();
@@ -866,32 +944,333 @@
   });
 
   /* ================= 9. عرض الجمل في لوحة «اسمع واكتب» ================= */
+  function syncSpeechNoticeLayout() {
+    const hasNotice = !correctionBar.hidden || !noiseWarningBar.hidden;
+    panelListen.classList.toggle("has-speech-notice", hasNotice);
+  }
+
+  function showNoiseWarning() {
+    noiseWarningTextEl.textContent = t().noiseWarning;
+    noiseWarningBar.hidden = false;
+    syncSpeechNoticeLayout();
+  }
+
+  function hideNoiseWarning() {
+    noiseWarningBar.hidden = true;
+    syncSpeechNoticeLayout();
+  }
+
+  btnNoiseDismiss.addEventListener("click", hideNoiseWarning);
+
+  function hideCorrectionBar() {
+    correctionBar.hidden = true;
+    correctionTextEl.textContent = "";
+    lastCorrectionRecord = null;
+    syncSpeechNoticeLayout();
+  }
+
+  function extractNumericSignature(text) {
+    const normalized = normalizeArabicDigits(text || "");
+    const matches = normalized.match(/[$€£]?\d+(?:[.,:]\d+)?/g);
+    return matches ? matches.join("|") : "";
+  }
+
+  function preserveLeadingCase(matched, replacement) {
+    if (!matched || !replacement) {
+      return replacement;
+    }
+    if (/^[A-Z]/.test(matched) && /^[a-z]/.test(replacement)) {
+      return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+    }
+    return replacement;
+  }
+
+  /* طبقة تصحيح متحفّظة لأخطاء التعرّف الصوتي الشائعة (طبي / سعر / يومي) بدون لمس الأرقام أو الأسماء */
+  const EN_CORRECTION_RULES = [
+    { re: /\bwhere\s+does\s+it\s+(?:heard|heart)\b/gi, rep: "where does it hurt" },
+    { re: /\bdoes\s+it\s+heard\b/gi, rep: "does it hurt" },
+    { re: /\b(in|on)\s+my\s+chess\b/gi, rep: "$1 my chest" },
+    { re: /\bchess\s+pain\b/gi, rep: "chest pain" },
+    { re: /\b(have\s+a|got\s+a|high)\s+favor\b/gi, rep: "$1 fever" },
+    { re: /\bblood\s+pleasure\b/gi, rep: "blood pressure" },
+    { re: /\b(?:proscription|per\s+scription)\b/gi, rep: "prescription" },
+    { re: /\ballergic\s+to\s+pencil\s+in\b/gi, rep: "allergic to penicillin" },
+    { re: /\bhead\s+egg\b/gi, rep: "headache" },
+    { re: /\bstomach\s+egg\b/gi, rep: "stomach ache" },
+    { re: /\bheart\s+a\s+tack\b/gi, rep: "heart attack" },
+    { re: /\bemergency\s+loom\b/gi, rep: "emergency room" },
+    { re: /\bcall\s+(?:an\s+am\s+balance|and\s+ambulance)\b/gi, rep: "call an ambulance" },
+    { re: /\bhow\s+(?:match|march)\s+(is|does|for)\b/gi, rep: "how much $1" },
+    { re: /\bpay\s+by\s+car\b/gi, rep: "pay by card" },
+    { re: /\bcredit\s+car\b(?=\s*(?:or|please|here|\?|$))/gi, rep: "credit card" },
+    { re: /\b(any|a)\s+this\s+count\b/gi, rep: "$1 discount" },
+    { re: /\b(get|need|want)\s+a\s+(?:receive|re\s+seat)\b/gi, rep: "$1 a receipt" },
+    { re: /\bphone\s+lumber\b/gi, rep: "phone number" },
+    { re: /\b(?:write\s+it\s+town|right\s+it\s+down)\b/gi, rep: "write it down" },
+    { re: /\bhard\s+of\s+herring\b/gi, rep: "hard of hearing" }
+  ];
+
+  const AR_CORRECTION_RULES = [
+    { re: /(^|[\s،؟?!.,])(?:بكل|بكلام|بكلم)\s+(دي|ده|الحاجة|الحاجه|السعر|الكيلو|الواحد)(?=$|[\s،؟?!.,])/g, rep: "$1بكام $2" },
+    { re: /(^|[\s،؟?!.,])(عامل|عاملة|عامله)\s+كلام(?=$|[\s،؟?!.,])/g, rep: "$1$2 كام" },
+    { re: /(^|[\s،؟?!.,])الشعر\s+كام(?=$|[\s،؟?!.,])/g, rep: "$1السعر كام" },
+    { re: /(^|[\s،؟?!.,])(في|فيه)\s+(?:خسم|خضم|خصن)(?=$|[\s،؟?!.,])/g, rep: "$1$2 خصم" },
+    { re: /(^|[\s،؟?!.,])(?:بالفيسة|بالفيسه|بالفيذا|بالبيزا)(?=$|[\s،؟?!.,])/g, rep: "$1بالفيزا" },
+    { re: /(^|[\s،؟?!.,])(فين|عندك|من\s+(?:إمتى|امتى|امتا))\s+الوجة(?=$|[\s،؟?!.,])/g, rep: "$1$2 الوجع" },
+    { re: /(^|[\s،؟?!.,])الوجة\s+(ده|فين|من|شديد|في)(?=$|[\s،؟?!.,])/g, rep: "$1الوجع $2" },
+    { re: /(^|[\s،؟?!.,])(الوجع|الألم|الم|التعب)(\s+ده|\s+دي)?\s+من\s+(?:أنتي|انتي|أنتى|انتى)(?=$|[\s،؟?!.,])/g, rep: "$1$2$3 من إمتى" },
+    { re: /(^|[\s،؟?!.,])(ألم|الم|وجع)\s+في\s+سدري(?=$|[\s،؟?!.,])/g, rep: "$1$2 في صدري" },
+    { re: /(^|[\s،؟?!.,])(ألم|الم|وجع)\s+في\s+سدرك(?=$|[\s،؟?!.,])/g, rep: "$1$2 في صدرك" },
+    { re: /(^|[\s،؟?!.,])(ألم|الم|وجع)\s+في\s+بتني(?=$|[\s،؟?!.,])/g, rep: "$1$2 في بطني" },
+    { re: /(^|[\s،؟?!.,])(?:زغط|دغط)\s+(الدم|عالي|واطي)(?=$|[\s،؟?!.,])/g, rep: "$1ضغط $2" },
+    { re: /(^|[\s،؟?!.,])(?:مداد|مضاض)\s+حيوي(?=$|[\s،؟?!.,])/g, rep: "$1مضاد حيوي" },
+    { re: /(^|[\s،؟?!.,])(?:الرشطة|الرشتة|الرشته)(?=$|[\s،؟?!.,])/g, rep: "$1الروشتة" },
+    { re: /(^|[\s،؟?!.,])(?:التخاليل)(?=$|[\s،؟?!.,])/g, rep: "$1التحاليل" },
+    { re: /(^|[\s،؟?!.,])(?:تخاليل)(?=$|[\s،؟?!.,])/g, rep: "$1تحاليل" },
+    { re: /(^|[\s،؟?!.,])(?:بالاسعاب|بالإسعاب|بالاسعاط|بالأسعاب)(?=$|[\s،؟?!.,])/g, rep: "$1بالإسعاف" },
+    { re: /(^|[\s،؟?!.,])(?:الاسعاب|الإسعاب)(?=$|[\s،؟?!.,])/g, rep: "$1الإسعاف" },
+    { re: /(^|[\s،؟?!.,])رغم\s+(التليفون|التلفون|الموبايل|الواتس|الواتساب)(?=$|[\s،؟?!.,])/g, rep: "$1رقم $2" },
+    { re: /(^|[\s،؟?!.,])لو\s+صمحت(?=$|[\s،؟?!.,])/g, rep: "$1لو سمحت" },
+    { re: /(^|[\s،؟?!.,])(?:السيدلية|السيدليه)(?=$|[\s،؟?!.,])/g, rep: "$1الصيدلية" },
+    { re: /(^|[\s،؟?!.,])(?:البتاقة|البتاقه|البطاكة)(?=$|[\s،؟?!.,])/g, rep: "$1البطاقة" }
+  ];
+
+  function correctMisrecognitions(rawText, langHint) {
+    const original = (rawText || "").trim();
+    if (!original) {
+      return { text: original, changed: false, from: "", to: "" };
+    }
+    // حماية الأسماء: عدم تعديل الجمل القصيرة المخصصة للتعريف بالاسم فقط
+    if (/^(?:my name is|i am|i'm|call me|اسمي|أنا اسمي|انا اسمي)\s+[^\s]+(?:\s+[^\s]+){0,3}$/i.test(original)) {
+      return { text: original, changed: false, from: "", to: "" };
+    }
+
+    const numBefore = extractNumericSignature(original);
+    const detected = detectTextLang(original) || langHint || currentLang;
+    const rules = detected === "ar" ? AR_CORRECTION_RULES : EN_CORRECTION_RULES;
+
+    let updated = original;
+    let firstFrom = "";
+    let firstTo = "";
+
+    for (let i = 0; i < rules.length; i += 1) {
+      const rule = rules[i];
+      rule.re.lastIndex = 0;
+      const next = updated.replace(rule.re, function () {
+        const fullMatch = arguments[0];
+        let rep = rule.rep;
+        for (let g = 1; g < arguments.length - 2; g += 1) {
+          rep = rep.replace(new RegExp("\\$" + g, "g"), arguments[g] || "");
+        }
+        if (detected !== "ar") {
+          rep = preserveLeadingCase(fullMatch, rep);
+        }
+        if (!firstFrom && fullMatch.trim() !== rep.trim()) {
+          firstFrom = fullMatch.trim();
+          firstTo = rep.trim();
+        }
+        return rep;
+      });
+      updated = next;
+    }
+
+    // حماية الأرقام: إلغاء التصحيح تماماً لو تغيّر أي رقم أو عملة
+    if (updated === original || extractNumericSignature(updated) !== numBefore) {
+      return { text: original, changed: false, from: "", to: "" };
+    }
+
+    return {
+      text: updated,
+      changed: true,
+      from: firstFrom || original,
+      to: firstTo || updated
+    };
+  }
+
+  /* ترقيم الجمل النهائية فقط (؟ للعربي، ? للإنجليزي، . لغير الأسئلة) بدون لمس النص المؤقت */
+  function applySentencePunctuation(text, langHint) {
+    const clean = (text || "").trim();
+    if (!clean) {
+      return "";
+    }
+    const detected = detectTextLang(clean) || langHint || currentLang;
+    let out = clean;
+    if (detected === "en" && /^[a-z]/.test(out)) {
+      out = out.charAt(0).toUpperCase() + out.slice(1);
+    }
+    if (/[.!?؟…،:;]$/.test(out)) {
+      return out;
+    }
+
+    const norm = normalizeForMatch(out);
+    let isQuestion = false;
+    if (detected === "ar") {
+      if (
+        /^(هل|ايه|ليه|فين|امتي|امتا|ازاي|كام|بكام|بكم|مين|انهي|ممكن|ينفع|عندك|تقدر|تقدري|تحب|تحبي|معاك|معاكي|في خصم|فيه خصم)(\s|$)/.test(norm) ||
+        /(بكام|بكم|من امتي|من امتا|الساعه كام|عامل كام|عامله كام|عاملين كام|قد ايه|اسمك ايه|ساكن فين|ساكنه فين|في خصم|فيه خصم|ولا لا|صح)$/.test(norm) ||
+        /(^|\s)(بكام|بكم|من امتي|من امتا|الساعه كام|اسمك ايه|ساكن فين|فين الوجع|فين الالم|ايه رايك)(\s|$)/.test(norm)
+      ) {
+        isQuestion = true;
+      }
+      return out + (isQuestion ? "؟" : ".");
+    }
+
+    const isExclamation = /^(?:what\s+a|how\s+(?:nice|great|wonderful|lovely|kind|amazing))\b/i.test(norm);
+    if (
+      !isExclamation &&
+      (/^(?:who|what|where|when|why|how|which|whose|is|are|was|were|do|does|did|can|could|will|would|shall|should|may|might|have|has|had)\b/.test(norm) ||
+        /(?:,|\s)(?:right|okay|ok|sure|ready|correct|or not|isn't it|aren't you|don't you|do you|can you|would you|did you|will you)$/.test(norm))
+    ) {
+      isQuestion = true;
+    }
+    return out + (isQuestion ? "?" : ".");
+  }
+
+  /* تقييم جودة الصوت المكتشف: كشف الثقة المنخفضة أو الكلام المشوش بدون تعطيل المحادثة */
+  function assessTranscriptQuality(rawText, confidence) {
+    const clean = (rawText || "").trim();
+    if (!clean) {
+      return { quality: "garbled", reason: "empty" };
+    }
+    const letterDigitCount = (clean.match(/[\u0600-\u06FFA-Za-z0-9]/g) || []).length;
+    if (letterDigitCount === 0) {
+      return { quality: "garbled", reason: "no_letters" };
+    }
+    const nonSpaceCount = clean.replace(/\s+/g, "").length;
+    if (nonSpaceCount >= 4 && (nonSpaceCount - letterDigitCount) / nonSpaceCount > 0.45) {
+      return { quality: "garbled", reason: "symbol_noise" };
+    }
+    if (/(.)\1{4,}/.test(clean.replace(/\s+/g, ""))) {
+      return { quality: "garbled", reason: "repeated_chars" };
+    }
+    if (/(?:^|\s)([\u0600-\u06FFA-Za-z]{1,2})(?:\s+\1){3,}(?=\s|$)/i.test(clean)) {
+      return { quality: "garbled", reason: "repeated_fragments" };
+    }
+    if (/(?:^|\s)[\u0600-\u06FFA-Za-z](?:\s+[\u0600-\u06FFA-Za-z]){3,}(?=\s|$)/.test(clean)) {
+      return { quality: "garbled", reason: "broken_fragments" };
+    }
+    if (typeof confidence === "number" && confidence > 0 && confidence < 0.55) {
+      return { quality: "low_confidence", reason: "low_confidence" };
+    }
+    return { quality: "ok", reason: "ok" };
+  }
+
+  function renderCaptionLineContent(lineEl, text, isLowConfidence) {
+    lineEl.textContent = text;
+    lineEl.classList.toggle("is-low-confidence", Boolean(isLowConfidence));
+    if (isLowConfidence) {
+      const tag = document.createElement("span");
+      tag.className = "caption-unclear-tag";
+      tag.textContent = t().lowConfidenceTag;
+      lineEl.appendChild(tag);
+    }
+  }
+
+  function showCorrectionBar(record) {
+    lastCorrectionRecord = record;
+    const arrow = currentLang === "ar" ? " ← " : " → ";
+    correctionTextEl.textContent =
+      t().correctionPrefix + " \"" + record.from + "\"" + arrow + "\"" + record.to + "\"";
+    btnCorrectionUndo.textContent = t().correctionUndo;
+    correctionBar.hidden = false;
+    syncSpeechNoticeLayout();
+  }
+
+  btnCorrectionUndo.addEventListener("click", function () {
+    if (!lastCorrectionRecord) {
+      hideCorrectionBar();
+      return;
+    }
+    const rec = lastCorrectionRecord;
+    if (rec.lineIndex >= 0 && rec.lineIndex < finalLines.length) {
+      finalLines[rec.lineIndex] = rec.originalFinal;
+      if (rec.lineEl && rec.lineEl.isConnected) {
+        renderCaptionLineContent(rec.lineEl, rec.originalFinal, rec.isLowConfidence);
+      }
+      if (conversationTurns.length > 0 && rec.lineIndex === finalLines.length - 1) {
+        for (let i = conversationTurns.length - 1; i >= 0; i -= 1) {
+          if (conversationTurns[i].role === "other") {
+            conversationTurns[i].text = rec.originalFinal;
+            break;
+          }
+        }
+        updateSmartReplies();
+      }
+    }
+    hideCorrectionBar();
+    showToast(t().toasts.correctionUndone);
+  });
+
   function syncCaptionsEmptyState() {
     const hasInterim = interimCaptionEl.textContent.trim().length > 0;
     captionsEmpty.hidden = finalLines.length > 0 || hasInterim;
   }
 
-  function appendFinalLine(text) {
-    const cleanText = text.trim();
-    if (!cleanText) {
+  function appendFinalLine(text, options) {
+    const rawClean = (text || "").trim();
+    if (!rawClean) {
       return;
     }
+    const opts = options || {};
     clearTimeout(interimSmartTimer);
     interimSmartTimer = null;
+
+    let isLowConfidence = false;
+    if (!opts.skipQualityCheck && !isDemoRunning) {
+      const assessment = assessTranscriptQuality(rawClean, opts.confidence);
+      if (assessment.quality === "garbled") {
+        showNoiseWarning();
+        return;
+      }
+      if (assessment.quality === "low_confidence") {
+        isLowConfidence = true;
+        showNoiseWarning();
+      } else {
+        hideNoiseWarning();
+      }
+    }
+
     captionsEmpty.hidden = true;
-    finalLines.push(cleanText);
+
+    let displayText = rawClean;
+    let correction = { text: rawClean, changed: false, from: "", to: "" };
+    if (!opts.skipCorrection && !isDemoRunning) {
+      correction = correctMisrecognitions(rawClean, currentLang);
+      displayText = correction.text;
+    }
+
+    const originalPunctuated = isDemoRunning ? rawClean : applySentencePunctuation(rawClean, currentLang);
+    if (!isDemoRunning) {
+      displayText = applySentencePunctuation(displayText, currentLang);
+    }
+
+    const lineIndex = finalLines.length;
+    finalLines.push(displayText);
 
     const lineEl = document.createElement("p");
     lineEl.className = "caption-final";
     lineEl.setAttribute("dir", "auto");
-    lineEl.textContent = cleanText;
+    renderCaptionLineContent(lineEl, displayText, isLowConfidence);
     finalCaptionsEl.appendChild(lineEl);
 
+    if (correction.changed) {
+      showCorrectionBar({
+        lineIndex: lineIndex,
+        lineEl: lineEl,
+        from: correction.from,
+        to: correction.to,
+        originalFinal: originalPunctuated,
+        isLowConfidence: isLowConfidence
+      });
+    } else {
+      hideCorrectionBar();
+    }
+
     scrollCaptionsToBottom();
-    const localPlan = buildLocalSmartReplies(cleanText, currentLang, arGender, conversationTurns);
-    pushConversationTurn("other", cleanText, localPlan.intent, localPlan.subIntent);
+    const localPlan = buildLocalSmartReplies(displayText, currentLang, arGender, conversationTurns);
+    pushConversationTurn("other", displayText, localPlan.intent, localPlan.subIntent);
     renderSmartReplyResult(localPlan, false);
-    requestProxySmartReplies(cleanText, localPlan);
+    requestProxySmartReplies(displayText, localPlan);
   }
 
   /* ================= 9ب. محرك الردود الذكية السريعة (ذاكرة 6 أدوار + Gemini Proxy + Fallback محلي) ================= */
@@ -1988,7 +2367,9 @@
 
       for (let i = startIdx; i < event.results.length; i += 1) {
         const result = event.results[i];
-        const transcript = result && result[0] ? result[0].transcript : "";
+        const alt = result && result[0] ? result[0] : null;
+        const transcript = alt ? alt.transcript : "";
+        const confidence = alt && typeof alt.confidence === "number" ? alt.confidence : null;
         const cleanTranscript = transcript.trim();
         if (!cleanTranscript) {
           continue;
@@ -1997,7 +2378,7 @@
         if (result.isFinal) {
           lastFinalIndex = i;
           if (finalLines.length === 0 || finalLines[finalLines.length - 1] !== cleanTranscript) {
-            appendFinalLine(cleanTranscript);
+            appendFinalLine(cleanTranscript, { confidence: confidence });
           }
         } else {
           interimCombined += (interimCombined ? " " : "") + cleanTranscript;
@@ -2337,6 +2718,8 @@
     lastInterimText = "";
     interimCaptionEl.textContent = "";
     captionsEmpty.hidden = false;
+    hideCorrectionBar();
+    hideNoiseWarning();
     hideSmartReplies();
     if (lastClearedLines.length > 0 || lastClearedInterim) {
       clearUndoBar.hidden = false;
@@ -2365,32 +2748,134 @@
 
     // تفضيل الأصوات الطبيعية السحابية أو العصبية على الأصوات الآلية القديمة
     if (/natural|neural|online|google|wavenet|enhanced|premium/.test(name)) {
-      score += 100;
+      score += 120;
     }
     if (targetLang === "ar") {
-      if (vLang === "ar-eg") score += 45;
-      else if (vLang.startsWith("ar-")) score += 25;
-      if (/salma|shakir|hamed|zariyah|laila|maged|tarik|mariam|amira/.test(name)) {
-        score += 35;
+      if (vLang === "ar-eg") score += 80;
+      else if (vLang === "ar-sa" || vLang === "ar-ae" || vLang === "ar-xa") score += 40;
+      else if (vLang.startsWith("ar-")) score += 30;
+      else if (vLang === "ar") score += 25;
+
+      if (/salma|shakir/.test(name)) {
+        score += 50;
+      } else if (/hamed|zariyah|laila|maged|tarik|mariam|amira|naayf/.test(name)) {
+        score += 30;
       }
     } else {
-      if (vLang === "en-us") score += 45;
-      else if (vLang === "en-gb") score += 30;
-      else if (vLang.startsWith("en-")) score += 20;
-      if (/aria|jenny|guy|samantha|google us english|zira|ava|andrew/.test(name)) {
-        score += 30;
+      if (vLang === "en-us") score += 50;
+      else if (vLang === "en-gb") score += 35;
+      else if (vLang.startsWith("en-")) score += 25;
+
+      if (/aria|jenny|guy|ava|andrew|samantha|google us english|google uk english/.test(name)) {
+        score += 35;
+      } else if (/zira|david|mark|daniel/.test(name)) {
+        score += 15;
       }
     }
 
     // تقليل أولوية المحركات الآلية الضعيفة
-    if (/espeak|festival|mbrola|compact/.test(name)) {
-      score -= 40;
+    if (/espeak|festival|mbrola|compact|speech-dispatcher/.test(name)) {
+      score -= 60;
     }
     if (voice.localService === false) {
-      score += 15;
+      score += 20;
     }
     return score;
   }
+
+  function formatVoiceRegion(vLang, uiLang) {
+    const code = (vLang || "").toLowerCase().replace("_", "-");
+    const isArUI = uiLang === "ar";
+    const mapEn = {
+      "ar-eg": "Arabic (Egypt)",
+      "ar-sa": "Arabic (Saudi)",
+      "ar-ae": "Arabic (UAE)",
+      "ar-lb": "Arabic (Lebanon)",
+      "ar-jo": "Arabic (Jordan)",
+      "ar-kw": "Arabic (Kuwait)",
+      "ar-ma": "Arabic (Morocco)",
+      "ar-xa": "Arabic",
+      "ar": "Arabic",
+      "en-us": "English (US)",
+      "en-gb": "English (UK)",
+      "en-au": "English (AU)",
+      "en-ca": "English (CA)",
+      "en-in": "English (IN)",
+      "en": "English"
+    };
+    const mapAr = {
+      "ar-eg": "عربي (مصر)",
+      "ar-sa": "عربي (السعودية)",
+      "ar-ae": "عربي (الإمارات)",
+      "ar-lb": "عربي (لبنان)",
+      "ar-jo": "عربي (الأردن)",
+      "ar-kw": "عربي (الكويت)",
+      "ar-ma": "عربي (المغرب)",
+      "ar-xa": "عربي",
+      "ar": "عربي",
+      "en-us": "إنجليزي (أمريكا)",
+      "en-gb": "إنجليزي (بريطانيا)",
+      "en-au": "إنجليزي (أستراليا)",
+      "en-ca": "إنجليزي (كندا)",
+      "en-in": "إنجليزي (الهند)",
+      "en": "إنجليزي"
+    };
+    const table = isArUI ? mapAr : mapEn;
+    if (table[code]) {
+      return table[code];
+    }
+    if (code.startsWith("ar-")) {
+      return isArUI ? "عربي (" + code.slice(3).toUpperCase() + ")" : "Arabic (" + code.slice(3).toUpperCase() + ")";
+    }
+    if (code.startsWith("en-")) {
+      return isArUI ? "إنجليزي (" + code.slice(3).toUpperCase() + ")" : "English (" + code.slice(3).toUpperCase() + ")";
+    }
+    return vLang || "";
+  }
+
+  function formatVoiceLabel(voice, uiLang) {
+    const rawName = (voice && voice.name ? voice.name : "").trim();
+    const cleanedName = rawName
+      .replace(/^Microsoft\s+/i, "")
+      .replace(/\s+Online\s*\(Natural\)\s*-\s*.*$/i, "")
+      .replace(/\s+Desktop\s*-\s*.*$/i, "")
+      .replace(/\s*-\s*(?:Arabic|English)\s*\([^)]*\)\s*$/i, "")
+      .replace(/\s+(?:US|UK)\s+English\b/i, "")
+      .trim() || rawName;
+    const region = formatVoiceRegion(voice && voice.lang ? voice.lang : "", uiLang || currentLang);
+    return region ? cleanedName + " — " + region : cleanedName;
+  }
+
+  function getSpeechRate(targetLang, speedKey) {
+    const mode = speedKey || speechSpeed;
+    const isAr = targetLang === "ar";
+    if (mode === "slow") {
+      return isAr ? 0.72 : 0.75;
+    }
+    if (mode === "fast") {
+      return isAr ? 1.22 : 1.25;
+    }
+    return isAr ? 0.94 : 0.98;
+  }
+
+  function syncSpeedButtonsUI() {
+    speedButtons.forEach(function (sBtn) {
+      const isCurrent = sBtn.getAttribute("data-speed") === speechSpeed;
+      sBtn.classList.toggle("is-active", isCurrent);
+      sBtn.setAttribute("aria-pressed", String(isCurrent));
+    });
+  }
+
+  speedButtons.forEach(function (sBtn) {
+    sBtn.addEventListener("click", function () {
+      const nextSpeed = sBtn.getAttribute("data-speed");
+      if (nextSpeed === "slow" || nextSpeed === "normal" || nextSpeed === "fast") {
+        speechSpeed = nextSpeed;
+        saveSpeed(speechSpeed);
+        syncSpeedButtonsUI();
+      }
+    });
+  });
 
   function populateVoiceList() {
     if (!("speechSynthesis" in window)) {
@@ -2420,7 +2905,7 @@
     const autoOpt = document.createElement("option");
     autoOpt.value = "auto";
     if (availableLangVoices.length > 0) {
-      autoOpt.textContent = t().voiceAuto + ": " + availableLangVoices[0].name;
+      autoOpt.textContent = t().voiceAuto + ": " + formatVoiceLabel(availableLangVoices[0], currentLang);
     } else {
       autoOpt.textContent = t().voiceNone;
     }
@@ -2429,7 +2914,7 @@
     availableLangVoices.forEach(function (voice) {
       const opt = document.createElement("option");
       opt.value = voice.voiceURI || voice.name;
-      opt.textContent = voice.name + " (" + voice.lang + ")";
+      opt.textContent = formatVoiceLabel(voice, currentLang);
       voiceSelect.appendChild(opt);
     });
 
@@ -2522,6 +3007,7 @@
   }
 
   function stopSpeakingVoice() {
+    activeSpeakToken += 1;
     clearTimeout(speechCheckTimer);
     clearTimeout(speakStartTimer);
     speakStartTimer = null;
@@ -2557,14 +3043,14 @@
       return;
     }
 
+    activeSpeakToken += 1;
+    const myToken = activeSpeakToken;
     clearTimeout(speechCheckTimer);
     clearTimeout(speakStartTimer);
     speakStartTimer = null;
     const wasSpeaking =
       window.speechSynthesis.speaking || window.speechSynthesis.pending;
-    if (wasSpeaking) {
-      window.speechSynthesis.cancel();
-    }
+    window.speechSynthesis.cancel();
 
     const detectedLang = detectTextLang(cleanText);
     const chosenVoice = getChosenVoice(detectedLang);
@@ -2573,15 +3059,22 @@
       chosenVoice && chosenVoice.lang
         ? chosenVoice.lang
         : I18N[detectedLang].speechLang;
-    utterance.rate = detectedLang === "ar" ? 0.94 : 0.98;
+    utterance.rate = getSpeechRate(detectedLang, speechSpeed);
     utterance.pitch = 1;
 
     if (chosenVoice) {
-      utterance.voice = chosenVoice;
+      try {
+        utterance.voice = chosenVoice;
+      } catch (_voiceErr) {
+        // Fallback to utterance.lang when browser rejects voice object
+      }
     }
 
     let announcedSpeaking = false;
     function announceSpeakingOnce() {
+      if (myToken !== activeSpeakToken) {
+        return;
+      }
       if (!announcedSpeaking) {
         announcedSpeaking = true;
         showToast(t().toasts.speaking);
@@ -2589,24 +3082,39 @@
     }
 
     utterance.onstart = function () {
+      if (myToken !== activeSpeakToken) {
+        return;
+      }
       clearTimeout(speechCheckTimer);
       setSpeakingUI(true);
       announceSpeakingOnce();
     };
 
     utterance.onend = function () {
+      if (myToken !== activeSpeakToken) {
+        return;
+      }
       clearTimeout(speechCheckTimer);
       setSpeakingUI(false);
     };
 
     utterance.onerror = function () {
+      if (myToken !== activeSpeakToken) {
+        return;
+      }
       clearTimeout(speechCheckTimer);
       setSpeakingUI(false);
     };
 
     function dispatchSpeak() {
+      if (myToken !== activeSpeakToken) {
+        return;
+      }
       window.speechSynthesis.speak(utterance);
       speechCheckTimer = setTimeout(function () {
+        if (myToken !== activeSpeakToken) {
+          return;
+        }
         if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
           setSpeakingUI(false);
         }
@@ -2619,7 +3127,7 @@
       speakStartTimer = setTimeout(function () {
         speakStartTimer = null;
         dispatchSpeak();
-      }, 40);
+      }, 45);
     } else {
       dispatchSpeak();
     }
@@ -2951,7 +3459,16 @@
     });
   }
 
-  /* واجهة اختبار محلية للقراءة فقط لقياس دقة المحرك المحلي */
+  /* واجهة اختبار محلية للقراءة فقط لقياس دقة المحرك المحلي وتحسينات النطق/الاستماع */
+  window.__sawtakSpeech = {
+    correctMisrecognitions: correctMisrecognitions,
+    applySentencePunctuation: applySentencePunctuation,
+    assessTranscriptQuality: assessTranscriptQuality,
+    scoreVoice: scoreVoice,
+    formatVoiceLabel: formatVoiceLabel,
+    getSpeechRate: getSpeechRate
+  };
+
   window.__sawtakSmartReplies = {
     analyzeLocal: buildLocalSmartReplies,
     getTurns: function () {

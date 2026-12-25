@@ -14,6 +14,13 @@
   const GENDER_STORAGE_KEY = "sawtak_wasel_ar_gender_v1";
   const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
   const SPEECH_SPEED_STORAGE_KEY = "sawtak_wasel_speed_v1";
+  const MY_CARD_STORAGE_KEY = "sawtak_wasel_my_card_v1";
+  const PHRASE_USAGE_STORAGE_KEY = "sawtak_wasel_phrase_usage_v1";
+  const PLACE_PHRASES_STORAGE_KEY = "sawtak_wasel_place_phrases_v1";
+  const PHRASE_ORDER_STORAGE_KEY = "sawtak_wasel_phrase_order_v1";
+  const PHRASE_PINNED_STORAGE_KEY = "sawtak_wasel_phrase_pinned_v1";
+  const HIDDEN_PRESETS_STORAGE_KEY = "sawtak_wasel_hidden_presets_v1";
+  const PLACE_CATEGORIES = ["hospital", "shop", "school", "emergency", "everyday"];
   const SMART_REPLIES_PROXY_URL = "/api/smart-replies";
   const SMART_REPLIES_TIMEOUT_MS = 7000;
   const CONVERSATION_MEMORY_LIMIT = 6;
@@ -71,6 +78,8 @@
       micHintDemo: "Sample demo running...",
       micPrivacyNote: "Mic audio isn't saved. Smart replies may send heard text to Google Gemini — never saved phrases or personal data.",
       emergencyNote: "Note: These phrases help you communicate with people nearby and do not place an emergency call.",
+      offlineBanner: "Offline mode — Quick Phrases, My Card, Settings, and local Smart Replies work offline. Live speech-to-text & Gemini AI need internet.",
+      offlineInfoNote: "Offline ready: Quick Phrases, My Card, and Settings work offline after first load. Live speech-to-text and Gemini AI replies need internet (local Smart Replies still work offline).",
       btnDemo: "Try Sample Demo",
       btnCopyUrl: "Copy Link for Chrome",
       speakDisplayAria: "Large display message",
@@ -98,18 +107,71 @@
         shop: "Shop",
         school: "School",
         emergency: "Emergency",
+        everyday: "Everyday",
         custom: "My Phrases"
       },
       customLabel: "Write a phrase to save on your device",
       customPlaceholder: "Write a phrase to save (your name, emergency contact)...",
+      placeAddPlaceholder: "Add phrase under {place}...",
       btnAddCustom: "Save Phrase",
       customEmpty: "No saved phrases yet — type a sentence above (like your name or emergency contact) and tap Save Phrase. Works offline too.",
+      placeEmptyAllHidden: "All preset phrases are hidden here. Add your own phrase above or tap Restore Hidden.",
+      personalTag: "My phrase",
+      btnManage: "Manage",
+      btnManageDone: "Done",
+      btnMoveUpAria: "Move phrase up",
+      btnMoveDownAria: "Move phrase down",
+      btnHidePreset: "Hide",
+      btnHidePresetAria: "Hide this preset phrase",
+      btnRestoreHidden: "Restore Hidden ({n})",
       deletePhraseAria: "Delete phrase",
       deletePhraseConfirm: "Delete?",
       confirmDeletePhraseAria: "Tap again to confirm deleting phrase",
+      btnResetOrder: "Reset Order",
+      phraseUsageTitle: "Used {n} times",
       fullscreenAria: "Fullscreen message display",
       btnFsSpeak: "Speak Again",
       btnFsClose: "Close",
+      myCard: {
+        title: "My Card",
+        localBadge: "On this device only",
+        summaryEmpty: "Add your name, blood type, allergies, and close contact to show fullscreen anytime.",
+        btnShow: "Show My Card",
+        btnEdit: "Edit Card",
+        editorTitle: "Edit My Card",
+        privacyNote: "Saved on this device only — never sent to Google Gemini or any server.",
+        labelName: "Full Name",
+        placeholderName: "Your name",
+        labelBlood: "Blood Type",
+        bloodNotSet: "Not set",
+        labelAllergies: "Allergies",
+        placeholderAllergies: "e.g., Penicillin, peanuts (or None)",
+        labelMedical: "Important Medical Notes",
+        placeholderMedical: "Conditions, daily medications, communication preference...",
+        labelContactName: "Close Contact Name",
+        placeholderContactName: "Family member or friend",
+        labelContactPhone: "Close Contact Phone",
+        placeholderContactPhone: "+20 ... or phone number",
+        btnSave: "Save Card",
+        btnSaveShow: "Save & Show Fullscreen",
+        btnDelete: "Delete Card",
+        deleteConfirmPrompt: "Delete all My Card details from this device?",
+        fsBadge: "MY COMMUNICATION CARD",
+        fsIntro: "I am deaf / hard of hearing / non-speaking. Please read my details below:",
+        fsContact: "Close Contact",
+        btnFsSpeak: "Speak Card Aloud",
+        btnFsEdit: "Edit",
+        toastSaved: "My Card saved on your device ✓",
+        toastDeleted: "My Card deleted from this device",
+        toastEmpty: "Fill in at least one field on My Card first",
+        toastSaveErr: "Could not save My Card to browser storage",
+        speakPrefixName: "My name is",
+        speakPrefixBlood: "My blood type is",
+        speakPrefixAllergies: "Allergies:",
+        speakPrefixMedical: "Medical notes:",
+        speakPrefixContact: "Close contact:",
+        speakPrefixPhone: "Phone:"
+      },
       demoSentences: [
         "Hello and welcome! How can I help you today?",
         "Take your time — I am following every word clearly on screen.",
@@ -143,6 +205,13 @@
           "Please call an ambulance immediately.",
           "I am lost and need directions.",
           "Please call my family using the number on my phone."
+        ],
+        everyday: [
+          "Hello! I communicate by text — please take your time.",
+          "Could you please speak slowly and face me?",
+          "Please write the address or time on my phone.",
+          "One moment, I am typing my reply.",
+          "Thank you for your patience and understanding."
         ]
       },
       alerts: {
@@ -182,6 +251,9 @@
         alreadyInstalled: "Sawtak Wasel is already installed ✓",
         installUnavailable: "Install isn't available here. Open your browser menu and choose \"Install app\" or \"Add to Home Screen\".",
         correctionUndone: "Original text restored",
+        orderReset: "Phrase order reset to default ✓",
+        presetHidden: "Preset phrase hidden (tap Restore Hidden anytime)",
+        presetsRestored: "Hidden phrases restored ✓",
         langSwitched: "Switched to English"
       }
     },
@@ -238,6 +310,8 @@
       micHintDemo: "المثال الجاهز شغّال...",
       micPrivacyNote: "صوت المايك لا يُحفظ. الردود الذكية قد ترسل الكلام المسموع لـ Google Gemini — بدون جملك المحفوظة أو بياناتك.",
       emergencyNote: "ملحوظة: جمل الطوارئ للتواصل مع اللي حواليك ومش اتصال مباشر بخدمات الإنقاذ.",
+      offlineBanner: "وضع بدون إنترنت — الجمل الجاهزة، بطاقتي، الإعدادات، والردود الذكية المحلية تعمل بدون نت. تحويل الصوت لنص وGemini يحتاجان للإنترنت.",
+      offlineInfoNote: "جاهز بدون نت: الجمل الجاهزة، بطاقتي، والإعدادات تعمل بدون إنترنت بعد أول فتح. تحويل الصوت لنص واقتراحات Gemini تحتاج للإنترنت (الردود الذكية المحلية تعمل بدون نت).",
       btnDemo: "جرّب مثال جاهز",
       btnCopyUrl: "انسخ الرابط لـ Chrome",
       speakDisplayAria: "النص المعروض بخط كبير",
@@ -265,18 +339,71 @@
         shop: "محل",
         school: "مدرسة",
         emergency: "طوارئ",
+        everyday: "يومي",
         custom: "جُملي"
       },
       customLabel: "اكتب جملة جديدة عشان تحفظها على جهازك",
       customPlaceholder: "اكتب جملة لحفظها (اسمك أو رقم طوارئ)...",
+      placeAddPlaceholder: "أضف جملة في {place}...",
       btnAddCustom: "حفظ الجملة",
       customEmpty: "لسه مفيش جمل محفوظة — اكتب جملة فوق (زي اسمك أو رقم للطوارئ) واضغط «حفظ الجملة» عشان تفضل معاك حتى من غير نت.",
+      placeEmptyAllHidden: "كل الجمل الجاهزة مخفية في القسم ده. أضف جملتك فوق أو اضغط «إظهار المخفي».",
+      personalTag: "جملتي",
+      btnManage: "تنظيم",
+      btnManageDone: "تم",
+      btnMoveUpAria: "نقل الجملة لأعلى",
+      btnMoveDownAria: "نقل الجملة لأسفل",
+      btnHidePreset: "إخفاء",
+      btnHidePresetAria: "إخفاء هذه الجملة الجاهزة",
+      btnRestoreHidden: "إظهار المخفي ({n})",
       deletePhraseAria: "حذف الجملة",
       deletePhraseConfirm: "حذف؟",
       confirmDeletePhraseAria: "اضغط تاني لتأكيد حذف الجملة",
+      btnResetOrder: "إعادة الترتيب",
+      phraseUsageTitle: "استُخدمت {n} مرات",
       fullscreenAria: "عرض الجملة بملء الشاشة",
       btnFsSpeak: "انطق تاني",
       btnFsClose: "إغلاق",
+      myCard: {
+        title: "بطاقتي",
+        localBadge: "على جهازك فقط",
+        summaryEmpty: "أضف اسمك وفصيلة دمك والحساسية وشخص قريب للتواصل لعرضها بملء الشاشة في أي وقت.",
+        btnShow: "اعرض بطاقتي",
+        btnEdit: "تعديل البطاقة",
+        editorTitle: "تعديل بطاقتي",
+        privacyNote: "محفوظة على جهازك فقط — لا تُرسل إلى Google Gemini أو أي خادم.",
+        labelName: "الاسم",
+        placeholderName: "اسمك بالكامل",
+        labelBlood: "فصيلة الدم",
+        bloodNotSet: "غير محددة",
+        labelAllergies: "الحساسية",
+        placeholderAllergies: "مثال: بنسلين، فول سوداني (أو لا يوجد)",
+        labelMedical: "ملاحظات طبية مهمة",
+        placeholderMedical: "أمراض مزمنة، أدوية يومية، طريقة التواصل المفضلة...",
+        labelContactName: "اسم شخص قريب للتواصل",
+        placeholderContactName: "أحد أفراد العائلة أو صديق",
+        labelContactPhone: "رقم تليفون الشخص القريب",
+        placeholderContactPhone: "01... أو رقم التليفون",
+        btnSave: "حفظ البطاقة",
+        btnSaveShow: "حفظ وعرض ملء الشاشة",
+        btnDelete: "حذف البطاقة",
+        deleteConfirmPrompt: "مسح كل بيانات «بطاقتي» من هذا الجهاز؟",
+        fsBadge: "بطاقة التواصل الخاصة بي",
+        fsIntro: "أنا أصم / ضعيف السمع / غير ناطق. من فضلك اقرأ بياناتي:",
+        fsContact: "شخص قريب للتواصل",
+        btnFsSpeak: "انطق البطاقة",
+        btnFsEdit: "تعديل",
+        toastSaved: "تم حفظ بطاقتي على جهازك ✓",
+        toastDeleted: "تم حذف بطاقتي من هذا الجهاز",
+        toastEmpty: "اكتب معلومة واحدة على الأقل في بطاقتي الأول",
+        toastSaveErr: "تعذّر حفظ البطاقة في ذاكرة المتصفح",
+        speakPrefixName: "اسمي",
+        speakPrefixBlood: "فصيلة دمي",
+        speakPrefixAllergies: "الحساسية:",
+        speakPrefixMedical: "ملاحظات طبية:",
+        speakPrefixContact: "للتواصل مع شخص قريب:",
+        speakPrefixPhone: "رقم التليفون:"
+      },
       demoSentences: [
         "أهلاً بحضرتك، نورت المكان!",
         "ممكن توضحلي محتاج إيه بالظبط عشان أساعدك؟",
@@ -310,6 +437,13 @@
           "اتصل بالإسعاف حالاً لو سمحت.",
           "أنا تايه ومحتاج أعرف الطريق.",
           "اتصل بأهلي على الرقم اللي على موبايلي."
+        ],
+        everyday: [
+          "أهلاً بحضرتك! أنا متواصل معاك بالكتابة، خد وقتك.",
+          "ممكن تتكلم بهدوء وتبص ناحيتي وأنت بتتكلم؟",
+          "ممكن تكتبلي العنوان أو المعاد على الموبايل؟",
+          "لحظة واحدة، أنا بكتبلك الرد دلوقتي.",
+          "متشكر جداً لصبرك وتفهمك."
         ]
       },
       quickPhrasesFem: {
@@ -340,6 +474,13 @@
           "اتصل بالإسعاف حالاً لو سمحت.",
           "أنا تايهة ومحتاجة أعرف الطريق.",
           "اتصل بأهلي على الرقم اللي على موبايلي."
+        ],
+        everyday: [
+          "أهلاً بحضرتك! أنا متواصلة معاك بالكتابة، خد وقتك.",
+          "ممكن تتكلم بهدوء وتبص ناحيتي وأنت بتتكلم؟",
+          "ممكن تكتبلي العنوان أو المعاد على الموبايل؟",
+          "لحظة واحدة، أنا بكتبلك الرد دلوقتي.",
+          "متشكرة جداً لصبرك وتفهمك."
         ]
       },
       alerts: {
@@ -379,6 +520,9 @@
         alreadyInstalled: "«صوتك واصل» متثبّت بالفعل على جهازك ✓",
         installUnavailable: "التثبيت غير متاح هنا. افتح قائمة المتصفح واختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».",
         correctionUndone: "تم استرجاع النص الأصلي",
+        orderReset: "تمت إعادة ترتيب الجمل للوضع الافتراضي ✓",
+        presetHidden: "تم إخفاء الجملة (تقدر ترجعها من «إظهار المخفي»)",
+        presetsRestored: "تم إظهار كل الجمل المخفية ✓",
         langSwitched: "تم التبديل للعربية"
       }
     }
@@ -392,6 +536,9 @@
   const statusPill = document.getElementById("status-pill");
   const wakeLockPill = document.getElementById("wakelock-pill");
   const toastEl = document.getElementById("toast");
+  const offlineBanner = document.getElementById("offline-banner");
+  const offlineBannerText = document.getElementById("offline-banner-text");
+  const offlineInfoNote = document.getElementById("offline-info-note");
 
   const modeTabsNav = document.getElementById("mode-tabs");
   const tabListen = document.getElementById("tab-listen");
@@ -456,6 +603,9 @@
   const btnSpeakStop = document.getElementById("btn-speak-stop");
   const btnSpeakClear = document.getElementById("btn-speak-clear");
   const quickPhrasesTitle = document.getElementById("quick-phrases-title");
+  const btnManagePhrases = document.getElementById("btn-manage-phrases");
+  const btnResetPhraseOrder = document.getElementById("btn-reset-phrase-order");
+  const btnRestoreHidden = document.getElementById("btn-restore-hidden");
   const genderToggle = document.getElementById("gender-toggle");
   const btnGenderM = document.getElementById("btn-gender-m");
   const btnGenderF = document.getElementById("btn-gender-f");
@@ -471,6 +621,46 @@
   const fullscreenText = document.getElementById("fullscreen-text");
   const btnFsSpeak = document.getElementById("btn-fs-speak");
   const btnFsClose = document.getElementById("btn-fs-close");
+
+  const myCardBar = document.getElementById("my-card-bar");
+  const myCardTitleEl = document.getElementById("my-card-title");
+  const myCardPrivacyBadge = document.getElementById("my-card-privacy-badge");
+  const myCardSummaryEl = document.getElementById("my-card-summary");
+  const btnShowCard = document.getElementById("btn-show-card");
+  const btnEditCard = document.getElementById("btn-edit-card");
+
+  const cardEditorOverlay = document.getElementById("card-editor-overlay");
+  const cardEditorTitle = document.getElementById("card-editor-title");
+  const btnCardEditorClose = document.getElementById("btn-card-editor-close");
+  const cardEditorPrivacy = document.getElementById("card-editor-privacy");
+  const myCardForm = document.getElementById("my-card-form");
+  const cardLabelName = document.getElementById("card-label-name");
+  const cardInputName = document.getElementById("card-input-name");
+  const cardLabelBlood = document.getElementById("card-label-blood");
+  const cardInputBlood = document.getElementById("card-input-blood");
+  const cardLabelAllergies = document.getElementById("card-label-allergies");
+  const cardInputAllergies = document.getElementById("card-input-allergies");
+  const cardLabelMedical = document.getElementById("card-label-medical");
+  const cardInputMedical = document.getElementById("card-input-medical");
+  const cardLabelContactName = document.getElementById("card-label-contact-name");
+  const cardInputContactName = document.getElementById("card-input-contact-name");
+  const cardLabelContactPhone = document.getElementById("card-label-contact-phone");
+  const cardInputContactPhone = document.getElementById("card-input-contact-phone");
+  const cardDeleteConfirm = document.getElementById("card-delete-confirm");
+  const cardDeleteConfirmText = document.getElementById("card-delete-confirm-text");
+  const btnCardDeleteConfirm = document.getElementById("btn-card-delete-confirm");
+  const btnCardDeleteCancel = document.getElementById("btn-card-delete-cancel");
+  const btnCardSave = document.getElementById("btn-card-save");
+  const btnCardSaveShow = document.getElementById("btn-card-save-show");
+  const btnCardDelete = document.getElementById("btn-card-delete");
+
+  const cardFullscreenOverlay = document.getElementById("card-fullscreen-overlay");
+  const cardFsHeading = document.getElementById("card-fs-heading");
+  const cardFsIntro = document.getElementById("card-fs-intro");
+  const cardFsContent = document.getElementById("card-fs-content");
+  const btnCardFsSpeak = document.getElementById("btn-card-fs-speak");
+  const btnCardFsEdit = document.getElementById("btn-card-fs-edit");
+  const btnCardFsClose = document.getElementById("btn-card-fs-close");
 
   /* ================= 3. حالة التطبيق الحالية ================= */
   let currentLang = loadSavedLang();
@@ -508,6 +698,14 @@
   let selectedVoiceURI = loadSavedVoice(currentLang);
   let deferredInstallPrompt = null;
   let customPhrases = loadCustomPhrases();
+  let myCardData = loadMyCard();
+  let phraseUsage = loadPhraseUsage();
+  let placePhrases = loadPlacePhrases();
+  let phraseOrder = loadPhraseOrder();
+  let phraseOrderPinned = loadPhrasePinned();
+  let hiddenPresets = loadHiddenPresets();
+  let isManagingPhrases = false;
+  let selectedPhraseId = "";
 
   function t() {
     return I18N[currentLang];
@@ -576,7 +774,7 @@
   }
 
   function loadSavedCategory() {
-    const valid = ["hospital", "shop", "school", "emergency", "custom"];
+    const valid = ["hospital", "shop", "school", "emergency", "everyday", "custom"];
     try {
       const saved = window.localStorage.getItem(CATEGORY_STORAGE_KEY);
       if (valid.indexOf(saved) !== -1) {
@@ -709,6 +907,9 @@
     btnDemoAlert.textContent = dict.btnDemo;
     micPrivacyNote.textContent = dict.micPrivacyNote;
     emergencyNote.textContent = dict.emergencyNote;
+    offlineBannerText.textContent = dict.offlineBanner;
+    offlineInfoNote.textContent = dict.offlineInfoNote;
+    syncOfflineBanner();
     btnCopyUrl.textContent = dict.btnCopyUrl;
 
     speakDisplay.setAttribute("aria-label", dict.speakDisplayAria);
@@ -734,6 +935,9 @@
     btnSpeakClear.textContent = dict.btnClear;
 
     quickPhrasesTitle.textContent = dict.quickPhrasesTitle;
+    syncManagePhrasesButton();
+    btnResetPhraseOrder.textContent = dict.btnResetOrder;
+    syncRestoreHiddenButton();
     genderToggle.hidden = currentLang !== "ar";
     syncGenderButtonsUI();
     categoryTabsNav.setAttribute("aria-label", dict.categoryTabsAria);
@@ -751,6 +955,8 @@
     fullscreenOverlay.setAttribute("aria-label", dict.fullscreenAria);
     btnFsSpeak.textContent = dict.btnFsSpeak;
     btnFsClose.textContent = dict.btnFsClose;
+
+    applyMyCardLanguageUI();
 
     recognitionLang = dict.speechLang;
     selectedVoiceURI = loadSavedVoice(currentLang);
@@ -770,6 +976,8 @@
     stopAllListening(null, false);
     stopSpeakingVoice();
     closeFullscreenDisplay();
+    closeCardEditor();
+    closeCardFullscreen();
     hideClearConfirmBar();
     hideClearUndoBar();
     hideCorrectionBar();
@@ -794,6 +1002,17 @@
     statusPill.textContent = text;
     statusPill.classList.toggle("is-live", Boolean(isLive));
   }
+
+  function syncOfflineBanner() {
+    if (!offlineBanner) {
+      return;
+    }
+    const isOffline = navigator.onLine === false;
+    offlineBanner.hidden = !isOffline;
+  }
+
+  window.addEventListener("offline", syncOfflineBanner);
+  window.addEventListener("online", syncOfflineBanner);
 
   function scrollCaptionsToBottom() {
     captionsPanel.scrollTop = captionsPanel.scrollHeight;
@@ -930,6 +1149,8 @@
     } else {
       stopSpeakingVoice();
       closeFullscreenDisplay();
+      closeCardEditor();
+      closeCardFullscreen();
       scrollCaptionsToBottom();
     }
     saveTab(isListenTab ? "listen" : "speak");
@@ -3226,6 +3447,29 @@
   window.addEventListener("resize", fitFullscreenText);
 
   document.addEventListener("keydown", function (event) {
+    if (!cardEditorOverlay.hidden) {
+      if (event.key === "Escape") {
+        closeCardEditor();
+      }
+      return;
+    }
+    if (!cardFullscreenOverlay.hidden) {
+      if (event.key === "Escape") {
+        closeCardFullscreen();
+        return;
+      }
+      if (event.key === "Tab") {
+        const fsFocusables = [btnCardFsSpeak, btnCardFsEdit, btnCardFsClose];
+        const fsIdx = fsFocusables.indexOf(document.activeElement);
+        event.preventDefault();
+        if (event.shiftKey) {
+          fsFocusables[(fsIdx - 1 + fsFocusables.length) % fsFocusables.length].focus();
+        } else {
+          fsFocusables[(fsIdx + 1) % fsFocusables.length].focus();
+        }
+      }
+      return;
+    }
     if (fullscreenOverlay.hidden) {
       return;
     }
@@ -3244,6 +3488,355 @@
       }
     }
   });
+
+  /* ================= 15.5. بطاقتي الشخصية (محفوظة على الجهاز فقط — لا تُرسل لأي خادم) ================= */
+  function createEmptyMyCard() {
+    return {
+      name: "",
+      bloodType: "",
+      allergies: "",
+      medicalNotes: "",
+      contactName: "",
+      contactPhone: ""
+    };
+  }
+
+  function sanitizeCardField(val, maxLen) {
+    return typeof val === "string" ? val.trim().slice(0, maxLen) : "";
+  }
+
+  function loadMyCard() {
+    try {
+      const saved = window.localStorage.getItem(MY_CARD_STORAGE_KEY);
+      if (!saved) {
+        return createEmptyMyCard();
+      }
+      const parsed = JSON.parse(saved);
+      if (!parsed || typeof parsed !== "object") {
+        return createEmptyMyCard();
+      }
+      const validBlood = ["", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
+      const blood = validBlood.indexOf(parsed.bloodType) !== -1 ? parsed.bloodType : "";
+      return {
+        name: sanitizeCardField(parsed.name, 80),
+        bloodType: blood,
+        allergies: sanitizeCardField(parsed.allergies, 160),
+        medicalNotes: sanitizeCardField(parsed.medicalNotes, 240),
+        contactName: sanitizeCardField(parsed.contactName, 80),
+        contactPhone: sanitizeCardField(parsed.contactPhone, 32)
+      };
+    } catch (_err) {
+      return createEmptyMyCard();
+    }
+  }
+
+  function saveMyCardToStorage(data) {
+    try {
+      window.localStorage.setItem(MY_CARD_STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (_err) {
+      showToast(t().myCard.toastSaveErr);
+      return false;
+    }
+  }
+
+  function hasMyCardContent(data) {
+    const c = data || myCardData;
+    return Boolean(
+      c.name ||
+        c.bloodType ||
+        c.allergies ||
+        c.medicalNotes ||
+        c.contactName ||
+        c.contactPhone
+    );
+  }
+
+  function renderMyCardSummary() {
+    const mc = t().myCard;
+    myCardSummaryEl.innerHTML = "";
+    if (!hasMyCardContent(myCardData)) {
+      myCardSummaryEl.textContent = mc.summaryEmpty;
+      myCardSummaryEl.classList.remove("is-filled");
+      return;
+    }
+    const items = [];
+    if (myCardData.name) items.push({ label: "", value: myCardData.name });
+    if (myCardData.bloodType) items.push({ label: mc.labelBlood + ": ", value: myCardData.bloodType });
+    if (myCardData.allergies) items.push({ label: mc.labelAllergies + ": ", value: myCardData.allergies });
+    if (myCardData.contactName || myCardData.contactPhone) {
+      const contactPart = [myCardData.contactName, myCardData.contactPhone].filter(Boolean).join(" — ");
+      items.push({ label: mc.fsContact + ": ", value: contactPart });
+    }
+    items.forEach(function (entry, idx) {
+      if (idx > 0) {
+        myCardSummaryEl.appendChild(document.createTextNode(" • "));
+      }
+      if (entry.label) {
+        myCardSummaryEl.appendChild(document.createTextNode(entry.label));
+      }
+      const bdi = document.createElement("bdi");
+      bdi.textContent = entry.value;
+      myCardSummaryEl.appendChild(bdi);
+    });
+    myCardSummaryEl.classList.add("is-filled");
+  }
+
+  function applyMyCardLanguageUI() {
+    const mc = t().myCard;
+    myCardBar.setAttribute("aria-label", mc.title);
+    myCardTitleEl.textContent = mc.title;
+    myCardPrivacyBadge.textContent = mc.localBadge;
+    btnShowCard.textContent = mc.btnShow;
+    btnEditCard.textContent = mc.btnEdit;
+
+    cardEditorTitle.textContent = mc.editorTitle;
+    btnCardEditorClose.textContent = t().btnFsClose;
+    cardEditorPrivacy.textContent = mc.privacyNote;
+    cardLabelName.textContent = mc.labelName;
+    cardInputName.placeholder = mc.placeholderName;
+    cardLabelBlood.textContent = mc.labelBlood;
+    if (cardInputBlood.options.length > 0) {
+      cardInputBlood.options[0].textContent = mc.bloodNotSet;
+    }
+    cardLabelAllergies.textContent = mc.labelAllergies;
+    cardInputAllergies.placeholder = mc.placeholderAllergies;
+    cardLabelMedical.textContent = mc.labelMedical;
+    cardInputMedical.placeholder = mc.placeholderMedical;
+    cardLabelContactName.textContent = mc.labelContactName;
+    cardInputContactName.placeholder = mc.placeholderContactName;
+    cardLabelContactPhone.textContent = mc.labelContactPhone;
+    cardInputContactPhone.placeholder = mc.placeholderContactPhone;
+    cardDeleteConfirmText.textContent = mc.deleteConfirmPrompt;
+    btnCardDeleteConfirm.textContent = mc.btnDelete;
+    btnCardDeleteCancel.textContent = t().btnClearCancel;
+    btnCardSave.textContent = mc.btnSave;
+    btnCardSaveShow.textContent = mc.btnSaveShow;
+    btnCardDelete.textContent = mc.btnDelete;
+
+    cardFsHeading.textContent = mc.fsBadge;
+    cardFsIntro.textContent = mc.fsIntro;
+    btnCardFsSpeak.textContent = mc.btnFsSpeak;
+    btnCardFsEdit.textContent = mc.btnFsEdit;
+    btnCardFsClose.textContent = t().btnFsClose;
+
+    renderMyCardSummary();
+    if (!cardFullscreenOverlay.hidden) {
+      renderCardFullscreenContent();
+    }
+  }
+
+  function populateCardEditorInputs() {
+    cardInputName.value = myCardData.name;
+    cardInputBlood.value = myCardData.bloodType;
+    cardInputAllergies.value = myCardData.allergies;
+    cardInputMedical.value = myCardData.medicalNotes;
+    cardInputContactName.value = myCardData.contactName;
+    cardInputContactPhone.value = myCardData.contactPhone;
+    cardDeleteConfirm.hidden = true;
+    btnCardDelete.disabled = !hasMyCardContent(myCardData);
+  }
+
+  function readCardEditorInputs() {
+    return {
+      name: sanitizeCardField(cardInputName.value, 80),
+      bloodType: sanitizeCardField(cardInputBlood.value, 8),
+      allergies: sanitizeCardField(cardInputAllergies.value, 160),
+      medicalNotes: sanitizeCardField(cardInputMedical.value, 240),
+      contactName: sanitizeCardField(cardInputContactName.value, 80),
+      contactPhone: sanitizeCardField(cardInputContactPhone.value, 32)
+    };
+  }
+
+  function openCardEditor() {
+    closeCardFullscreen();
+    populateCardEditorInputs();
+    cardEditorOverlay.hidden = false;
+    toastEl.classList.add("is-floating");
+    document.body.style.overflow = "hidden";
+    cardInputName.focus();
+  }
+
+  function closeCardEditor() {
+    if (cardEditorOverlay.hidden) {
+      return;
+    }
+    cardEditorOverlay.hidden = true;
+    cardDeleteConfirm.hidden = true;
+    if (cardFullscreenOverlay.hidden && fullscreenOverlay.hidden) {
+      toastEl.classList.remove("is-floating");
+      document.body.style.overflow = "";
+    }
+    if (!panelSpeak.hidden) {
+      btnEditCard.focus();
+    }
+  }
+
+  function buildCardSpokenLines() {
+    const mc = t().myCard;
+    const sep = currentLang === "ar" ? ". " : ". ";
+    const sentences = [];
+    if (myCardData.name) {
+      sentences.push(mc.speakPrefixName + " " + myCardData.name);
+    }
+    if (myCardData.bloodType) {
+      sentences.push(mc.speakPrefixBlood + " " + myCardData.bloodType);
+    }
+    if (myCardData.allergies) {
+      sentences.push(mc.speakPrefixAllergies + " " + myCardData.allergies);
+    }
+    if (myCardData.medicalNotes) {
+      sentences.push(mc.speakPrefixMedical + " " + myCardData.medicalNotes);
+    }
+    if (myCardData.contactName) {
+      sentences.push(mc.speakPrefixContact + " " + myCardData.contactName);
+    }
+    if (myCardData.contactPhone) {
+      sentences.push(mc.speakPrefixPhone + " " + myCardData.contactPhone);
+    }
+    return sentences
+      .map(function (s) {
+        return s.replace(/[.!?؟]+$/, "");
+      })
+      .join(sep);
+  }
+
+  function renderCardFullscreenContent() {
+    const mc = t().myCard;
+    cardFsContent.innerHTML = "";
+    const rows = [];
+    if (myCardData.name) {
+      rows.push({ label: mc.labelName, value: myCardData.name, tone: "is-primary", dir: "auto" });
+    }
+    if (myCardData.bloodType) {
+      rows.push({ label: mc.labelBlood, value: myCardData.bloodType, tone: "is-alert", dir: "ltr" });
+    }
+    if (myCardData.allergies) {
+      rows.push({ label: mc.labelAllergies, value: myCardData.allergies, tone: "is-alert", dir: "auto" });
+    }
+    if (myCardData.medicalNotes) {
+      rows.push({ label: mc.labelMedical, value: myCardData.medicalNotes, tone: "", dir: "auto" });
+    }
+    if (myCardData.contactName || myCardData.contactPhone) {
+      const contactVal = [myCardData.contactName, myCardData.contactPhone].filter(Boolean).join(" — ");
+      rows.push({ label: mc.fsContact, value: contactVal, tone: "", dir: "auto" });
+    }
+
+    rows.forEach(function (row) {
+      const item = document.createElement("div");
+      item.className = "card-fs-item" + (row.tone ? " " + row.tone : "");
+      const lbl = document.createElement("span");
+      lbl.className = "card-fs-item-label";
+      lbl.textContent = row.label;
+      const val = document.createElement("p");
+      val.className = "card-fs-item-value";
+      val.setAttribute("dir", row.dir);
+      val.textContent = row.value;
+      item.appendChild(lbl);
+      item.appendChild(val);
+      cardFsContent.appendChild(item);
+    });
+  }
+
+  function openCardFullscreen() {
+    if (!hasMyCardContent(myCardData)) {
+      showToast(t().myCard.toastEmpty);
+      openCardEditor();
+      return;
+    }
+    closeCardEditor();
+    renderCardFullscreenContent();
+    cardFullscreenOverlay.hidden = false;
+    toastEl.classList.add("is-floating");
+    document.body.style.overflow = "hidden";
+    btnCardFsClose.focus();
+  }
+
+  function closeCardFullscreen() {
+    if (cardFullscreenOverlay.hidden) {
+      return;
+    }
+    cardFullscreenOverlay.hidden = true;
+    if (cardEditorOverlay.hidden && fullscreenOverlay.hidden) {
+      toastEl.classList.remove("is-floating");
+      document.body.style.overflow = "";
+    }
+    if (!panelSpeak.hidden) {
+      btnShowCard.focus();
+    }
+  }
+
+  btnShowCard.addEventListener("click", openCardFullscreen);
+  btnEditCard.addEventListener("click", openCardEditor);
+  btnCardEditorClose.addEventListener("click", closeCardEditor);
+
+  myCardForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const nextData = readCardEditorInputs();
+    if (!hasMyCardContent(nextData)) {
+      showToast(t().myCard.toastEmpty);
+      cardInputName.focus();
+      return;
+    }
+    myCardData = nextData;
+    if (saveMyCardToStorage(myCardData)) {
+      renderMyCardSummary();
+      closeCardEditor();
+      showToast(t().myCard.toastSaved);
+    }
+  });
+
+  btnCardSaveShow.addEventListener("click", function () {
+    const nextData = readCardEditorInputs();
+    if (!hasMyCardContent(nextData)) {
+      showToast(t().myCard.toastEmpty);
+      cardInputName.focus();
+      return;
+    }
+    myCardData = nextData;
+    if (saveMyCardToStorage(myCardData)) {
+      renderMyCardSummary();
+      showToast(t().myCard.toastSaved);
+      openCardFullscreen();
+    }
+  });
+
+  btnCardDelete.addEventListener("click", function () {
+    if (!hasMyCardContent(myCardData)) {
+      return;
+    }
+    cardDeleteConfirm.hidden = false;
+    cardDeleteConfirm.scrollIntoView({ behavior: "auto", block: "nearest" });
+    btnCardDeleteCancel.focus();
+  });
+
+  btnCardDeleteCancel.addEventListener("click", function () {
+    cardDeleteConfirm.hidden = true;
+    btnCardDelete.focus();
+  });
+
+  btnCardDeleteConfirm.addEventListener("click", function () {
+    myCardData = createEmptyMyCard();
+    try {
+      window.localStorage.removeItem(MY_CARD_STORAGE_KEY);
+    } catch (_err) {
+      // تجاهل
+    }
+    populateCardEditorInputs();
+    renderMyCardSummary();
+    closeCardEditor();
+    showToast(t().myCard.toastDeleted);
+  });
+
+  btnCardFsSpeak.addEventListener("click", function () {
+    const spoken = buildCardSpokenLines();
+    if (spoken) {
+      speakText(spoken, true);
+    }
+  });
+
+  btnCardFsEdit.addEventListener("click", openCardEditor);
+  btnCardFsClose.addEventListener("click", closeCardFullscreen);
 
   /* ================= 16. حفظ وعرض «جُملي الخاصة» في ذاكرة الجهاز ================= */
   function loadCustomPhrases() {
@@ -3280,14 +3873,43 @@
       customPhraseInput.focus();
       return;
     }
-    if (customPhrases.indexOf(text) !== -1) {
+
+    if (activeCategory === "custom") {
+      if (customPhrases.indexOf(text) !== -1) {
+        showToast(t().toasts.customDuplicate);
+        return;
+      }
+      customPhrases.unshift(text);
+      saveCustomPhrases();
+      customPhraseInput.value = "";
+      renderQuickPhrases("custom");
+      showToast(t().toasts.customSaved);
+      return;
+    }
+
+    const cat = activeCategory;
+    if (!Array.isArray(placePhrases[cat])) {
+      placePhrases[cat] = [];
+    }
+    const duplicate = placePhrases[cat].some(function (entry) {
+      return entry.text.toLowerCase() === text.toLowerCase();
+    });
+    if (duplicate) {
       showToast(t().toasts.customDuplicate);
       return;
     }
-    customPhrases.unshift(text);
-    saveCustomPhrases();
+    const newEntry = {
+      id: "place:" + cat + ":" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      text: text
+    };
+    placePhrases[cat].unshift(newEntry);
+    savePlacePhrases();
+    if (Array.isArray(phraseOrder[cat])) {
+      phraseOrder[cat].unshift(newEntry.id);
+      savePhraseOrder();
+    }
     customPhraseInput.value = "";
-    renderQuickPhrases("custom");
+    renderQuickPhrases(cat);
     showToast(t().toasts.customSaved);
   }
 
@@ -3300,49 +3922,431 @@
     }
   });
 
+  /* ================= 16.5. تتبّع الجمل الأكثر استخداماً + جمل كل مكان + الترتيب والإخفاء (على الجهاز فقط) ================= */
+  function loadPlacePhrases() {
+    const empty = { hospital: [], shop: [], school: [], emergency: [], everyday: [] };
+    try {
+      const saved = window.localStorage.getItem(PLACE_PHRASES_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (!parsed || typeof parsed !== "object") {
+        return empty;
+      }
+      PLACE_CATEGORIES.forEach(function (cat) {
+        if (Array.isArray(parsed[cat])) {
+          empty[cat] = parsed[cat]
+            .filter(function (item) {
+              return item && typeof item.id === "string" && typeof item.text === "string" && item.text.trim().length > 0;
+            })
+            .map(function (item) {
+              return { id: item.id, text: item.text.trim() };
+            });
+        }
+      });
+    } catch (_err) {
+      // تجاهل
+    }
+    return empty;
+  }
+
+  function savePlacePhrases() {
+    try {
+      window.localStorage.setItem(PLACE_PHRASES_STORAGE_KEY, JSON.stringify(placePhrases));
+    } catch (_err) {
+      showToast(t().toasts.customSaveErr);
+    }
+  }
+
+  function loadPhraseOrder() {
+    try {
+      const saved = window.localStorage.getItem(PHRASE_ORDER_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function savePhraseOrder() {
+    try {
+      window.localStorage.setItem(PHRASE_ORDER_STORAGE_KEY, JSON.stringify(phraseOrder));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadPhrasePinned() {
+    try {
+      const saved = window.localStorage.getItem(PHRASE_PINNED_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function savePhrasePinned() {
+    try {
+      window.localStorage.setItem(PHRASE_PINNED_STORAGE_KEY, JSON.stringify(phraseOrderPinned));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadHiddenPresets() {
+    try {
+      const saved = window.localStorage.getItem(HIDDEN_PRESETS_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed.filter(function (id) {
+        return typeof id === "string" && id.indexOf("preset:") === 0;
+      });
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function saveHiddenPresets() {
+    try {
+      window.localStorage.setItem(HIDDEN_PRESETS_STORAGE_KEY, JSON.stringify(hiddenPresets));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function loadPhraseUsage() {
+    try {
+      const saved = window.localStorage.getItem(PHRASE_USAGE_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : {};
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return {};
+      }
+      const clean = {};
+      Object.keys(parsed).forEach(function (k) {
+        const n = parseInt(parsed[k], 10);
+        if (typeof k === "string" && k.length > 0 && !isNaN(n) && n > 0) {
+          clean[k] = n;
+        }
+      });
+      return clean;
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function savePhraseUsage() {
+    try {
+      window.localStorage.setItem(PHRASE_USAGE_STORAGE_KEY, JSON.stringify(phraseUsage));
+    } catch (_err) {
+      // تجاهل
+    }
+  }
+
+  function getPhraseUsageCount(phraseId) {
+    return phraseUsage[phraseId] || 0;
+  }
+
+  function recordPhraseUsage(phraseId) {
+    if (!phraseId) {
+      return;
+    }
+    phraseUsage[phraseId] = getPhraseUsageCount(phraseId) + 1;
+    if (phraseOrderPinned[activeCategory]) {
+      delete phraseOrderPinned[activeCategory];
+      savePhrasePinned();
+    }
+    savePhraseUsage();
+    syncResetOrderButton();
+  }
+
+  function hasAnyPhraseUsageOrOrder() {
+    return (
+      Object.keys(phraseUsage).length > 0 ||
+      Object.keys(phraseOrder).length > 0 ||
+      Object.keys(phraseOrderPinned).length > 0
+    );
+  }
+
+  function syncResetOrderButton() {
+    btnResetPhraseOrder.hidden = !hasAnyPhraseUsageOrOrder();
+  }
+
+  function syncManagePhrasesButton() {
+    btnManagePhrases.textContent = isManagingPhrases ? t().btnManageDone : t().btnManage;
+    btnManagePhrases.setAttribute("aria-pressed", String(isManagingPhrases));
+    btnManagePhrases.classList.toggle("btn-manage-active", isManagingPhrases);
+  }
+
+  function getHiddenCountForCategory(category) {
+    if (category === "custom") {
+      return 0;
+    }
+    const prefix = "preset:" + category + ":";
+    return hiddenPresets.filter(function (id) {
+      return id.indexOf(prefix) === 0;
+    }).length;
+  }
+
+  function syncRestoreHiddenButton() {
+    const count = getHiddenCountForCategory(activeCategory);
+    btnRestoreHidden.hidden = count === 0;
+    if (count > 0) {
+      btnRestoreHidden.textContent = t().btnRestoreHidden.replace("{n}", String(count));
+    }
+  }
+
+  btnManagePhrases.addEventListener("click", function () {
+    isManagingPhrases = !isManagingPhrases;
+    syncManagePhrasesButton();
+    renderQuickPhrases(activeCategory);
+  });
+
+  btnRestoreHidden.addEventListener("click", function () {
+    const prefix = "preset:" + activeCategory + ":";
+    hiddenPresets = hiddenPresets.filter(function (id) {
+      return id.indexOf(prefix) !== 0;
+    });
+    saveHiddenPresets();
+    syncRestoreHiddenButton();
+    renderQuickPhrases(activeCategory);
+    showToast(t().toasts.presetsRestored);
+  });
+
+  btnResetPhraseOrder.addEventListener("click", function () {
+    phraseUsage = {};
+    phraseOrder = {};
+    phraseOrderPinned = {};
+    try {
+      window.localStorage.removeItem(PHRASE_USAGE_STORAGE_KEY);
+      window.localStorage.removeItem(PHRASE_ORDER_STORAGE_KEY);
+      window.localStorage.removeItem(PHRASE_PINNED_STORAGE_KEY);
+    } catch (_err) {
+      // تجاهل
+    }
+    syncResetOrderButton();
+    renderQuickPhrases(activeCategory);
+    showToast(t().toasts.orderReset);
+  });
+
+  function buildCategoryPhraseItems(category) {
+    const items = [];
+    if (category === "custom") {
+      customPhrases.forEach(function (phrase, idx) {
+        const id = "custom:" + phrase;
+        items.push({
+          id: id,
+          text: phrase,
+          kind: "custom",
+          defaultIndex: idx,
+          usage: getPhraseUsageCount(id)
+        });
+      });
+    } else {
+      const personalList = Array.isArray(placePhrases[category]) ? placePhrases[category] : [];
+      personalList.forEach(function (entry, idx) {
+        items.push({
+          id: entry.id,
+          text: entry.text,
+          kind: "place_personal",
+          defaultIndex: idx,
+          usage: getPhraseUsageCount(entry.id)
+        });
+      });
+
+      const presetList =
+        (currentLang === "ar" && arGender === "f" && t().quickPhrasesFem
+          ? t().quickPhrasesFem[category]
+          : t().quickPhrases[category]) || [];
+      presetList.forEach(function (phrase, idx) {
+        const id = "preset:" + category + ":" + idx;
+        if (hiddenPresets.indexOf(id) !== -1) {
+          return;
+        }
+        items.push({
+          id: id,
+          text: phrase,
+          kind: "preset",
+          defaultIndex: personalList.length + idx,
+          usage: getPhraseUsageCount(id)
+        });
+      });
+    }
+
+    const customOrderList = Array.isArray(phraseOrder[category]) ? phraseOrder[category] : null;
+    const isPinned = Boolean(phraseOrderPinned[category]);
+
+    items.sort(function (a, b) {
+      if (!isPinned && b.usage !== a.usage) {
+        return b.usage - a.usage;
+      }
+      if (customOrderList) {
+        const idxA = customOrderList.indexOf(a.id);
+        const idxB = customOrderList.indexOf(b.id);
+        if (idxA !== -1 && idxB !== -1 && idxA !== idxB) {
+          return idxA - idxB;
+        }
+        if (idxA !== -1 && idxB === -1) return -1;
+        if (idxA === -1 && idxB !== -1) return 1;
+      }
+      return a.defaultIndex - b.defaultIndex;
+    });
+
+    return items;
+  }
+
+  function movePhraseInCategory(category, currentItems, fromIndex, delta) {
+    const toIndex = fromIndex + delta;
+    if (toIndex < 0 || toIndex >= currentItems.length) {
+      return;
+    }
+    const ids = currentItems.map(function (it) {
+      return it.id;
+    });
+    const movingUsage = currentItems[fromIndex].usage;
+    const swapUsage = currentItems[toIndex].usage;
+    const tmp = ids[fromIndex];
+    ids[fromIndex] = ids[toIndex];
+    ids[toIndex] = tmp;
+
+    phraseOrder[category] = ids;
+    savePhraseOrder();
+    if (movingUsage !== swapUsage) {
+      phraseOrderPinned[category] = true;
+      savePhrasePinned();
+    }
+    syncResetOrderButton();
+    renderQuickPhrases(category);
+  }
+
   /* ================= 17. عرض الجمل الجاهزة والشخصية حسب التصنيف واللغة ================= */
   function renderQuickPhrases(category) {
     activeCategory = category;
     const isCustom = category === "custom";
-    customPhraseBox.hidden = !isCustom;
+    customPhraseBox.hidden = false;
+    customPhraseInput.placeholder = isCustom
+      ? t().customPlaceholder
+      : t().placeAddPlaceholder.replace("{place}", t().categories[category] || category);
     emergencyNote.hidden = category !== "emergency";
     phrasesGrid.innerHTML = "";
+    syncManagePhrasesButton();
+    syncResetOrderButton();
+    syncRestoreHiddenButton();
 
-    const list = isCustom
-      ? customPhrases
-      : (currentLang === "ar" && arGender === "f" && t().quickPhrasesFem
-          ? t().quickPhrasesFem[category]
-          : t().quickPhrases[category]) || [];
+    const items = buildCategoryPhraseItems(category);
 
-    if (isCustom && list.length === 0) {
+    if (items.length === 0) {
       const emptyEl = document.createElement("p");
       emptyEl.className = "phrases-empty";
-      emptyEl.textContent = t().customEmpty;
+      emptyEl.textContent = isCustom ? t().customEmpty : t().placeEmptyAllHidden;
       phrasesGrid.appendChild(emptyEl);
       return;
     }
 
-    list.forEach(function (phrase, index) {
+    items.forEach(function (item, renderIdx) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "phrase-btn";
+      btn.className = "phrase-btn" + (selectedPhraseId === item.id ? " is-selected" : "");
       btn.setAttribute("dir", "auto");
-      btn.textContent = phrase;
+      btn.setAttribute("data-phrase-id", item.id);
+      btn.setAttribute("data-phrase-kind", item.kind);
+
+      const inner = document.createElement("span");
+      inner.className = "phrase-btn-inner";
+      const txt = document.createElement("span");
+      txt.className = "phrase-btn-text";
+      txt.textContent = item.text;
+      inner.appendChild(txt);
+
+      if (item.kind === "place_personal" || item.usage > 0) {
+        const meta = document.createElement("span");
+        meta.className = "phrase-meta-tags";
+        if (item.kind === "place_personal") {
+          const tag = document.createElement("span");
+          tag.className = "phrase-personal-tag";
+          tag.textContent = t().personalTag;
+          meta.appendChild(tag);
+        }
+        if (item.usage > 0) {
+          const badge = document.createElement("span");
+          badge.className = "phrase-usage-badge";
+          badge.textContent = "×" + item.usage;
+          badge.setAttribute("title", t().phraseUsageTitle.replace("{n}", String(item.usage)));
+          meta.appendChild(badge);
+        }
+        inner.appendChild(meta);
+      }
+      btn.appendChild(inner);
 
       btn.addEventListener("click", function () {
-        document.querySelectorAll(".phrase-btn.is-selected").forEach(function (el) {
-          el.classList.remove("is-selected");
-        });
-        btn.classList.add("is-selected");
-        speakInput.value = phrase;
-        speakText(phrase);
+        selectedPhraseId = item.id;
+        recordPhraseUsage(item.id);
+        speakInput.value = item.text;
+        speakText(item.text);
+        renderQuickPhrases(activeCategory);
         speakDisplay.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
 
-      if (isCustom) {
-        const row = document.createElement("div");
-        row.className = "phrase-row";
+      const needsRow = isCustom || isManagingPhrases;
+      if (!needsRow) {
+        phrasesGrid.appendChild(btn);
+        return;
+      }
 
+      const row = document.createElement("div");
+      row.className = "phrase-row" + (isManagingPhrases ? " is-managing" : "");
+      row.appendChild(btn);
+
+      let controlsContainer = row;
+      if (isManagingPhrases) {
+        const controls = document.createElement("div");
+        controls.className = "phrase-manage-controls";
+        controlsContainer = controls;
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "phrase-move-btn";
+        upBtn.textContent = "↑";
+        upBtn.disabled = renderIdx === 0;
+        upBtn.setAttribute("aria-label", t().btnMoveUpAria);
+        upBtn.addEventListener("click", function () {
+          movePhraseInCategory(category, items, renderIdx, -1);
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "phrase-move-btn";
+        downBtn.textContent = "↓";
+        downBtn.disabled = renderIdx === items.length - 1;
+        downBtn.setAttribute("aria-label", t().btnMoveDownAria);
+        downBtn.addEventListener("click", function () {
+          movePhraseInCategory(category, items, renderIdx, 1);
+        });
+
+        controls.appendChild(upBtn);
+        controls.appendChild(downBtn);
+
+        if (item.kind === "preset") {
+          const hideBtn = document.createElement("button");
+          hideBtn.type = "button";
+          hideBtn.className = "phrase-hide-btn";
+          hideBtn.textContent = t().btnHidePreset;
+          hideBtn.setAttribute("aria-label", t().btnHidePresetAria);
+          hideBtn.addEventListener("click", function () {
+            if (hiddenPresets.indexOf(item.id) === -1) {
+              hiddenPresets.push(item.id);
+              saveHiddenPresets();
+            }
+            renderQuickPhrases(category);
+            showToast(t().toasts.presetHidden);
+          });
+          controls.appendChild(hideBtn);
+        }
+
+        row.appendChild(controls);
+      }
+
+      if (item.kind === "custom" || (item.kind === "place_personal" && isManagingPhrases)) {
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "phrase-delete-btn";
@@ -3367,18 +4371,28 @@
             return;
           }
           clearTimeout(delConfirmTimer);
-          customPhrases.splice(index, 1);
-          saveCustomPhrases();
-          renderQuickPhrases("custom");
+          if (item.kind === "custom") {
+            const curIdx = customPhrases.indexOf(item.text);
+            if (curIdx !== -1) {
+              customPhrases.splice(curIdx, 1);
+              saveCustomPhrases();
+            }
+          } else if (item.kind === "place_personal" && Array.isArray(placePhrases[category])) {
+            placePhrases[category] = placePhrases[category].filter(function (entry) {
+              return entry.id !== item.id;
+            });
+            savePlacePhrases();
+          }
+          delete phraseUsage[item.id];
+          savePhraseUsage();
+          renderQuickPhrases(category);
           showToast(t().toasts.customDeleted);
         });
 
-        row.appendChild(btn);
-        row.appendChild(delBtn);
-        phrasesGrid.appendChild(row);
-      } else {
-        phrasesGrid.appendChild(btn);
+        controlsContainer.appendChild(delBtn);
       }
+
+      phrasesGrid.appendChild(row);
     });
   }
 

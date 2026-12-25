@@ -88,6 +88,13 @@
     <!-- رسالة تأكيد غير حاجبة للمحتوى تظهر وتختفي تلقائياً -->
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+    <!-- شريط تنبيه صريح يظهر تلقائياً عند انقطاع الإنترنت -->
+    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" hidden>
+      <span id="offline-banner-text">
+        Offline mode — Quick Phrases, My Card, Settings, and local Smart Replies work offline. Live speech-to-text &amp; Gemini AI need internet.
+      </span>
+    </div>
+
     <!-- المحتوى الرئيسي للشاشات -->
     <main class="app-main">
 
@@ -244,6 +251,27 @@
         aria-labelledby="tab-speak"
         hidden
       >
+        <!-- بطاقتي الشخصية المحفوظة على الجهاز فقط للعرض بملء الشاشة والنطق في المستشفى أو الطوارئ -->
+        <div id="my-card-bar" class="my-card-bar" role="region" aria-label="My Card">
+          <div class="my-card-bar-info">
+            <div class="my-card-bar-head">
+              <h2 id="my-card-title" class="section-title">My Card</h2>
+              <span id="my-card-privacy-badge" class="card-local-badge">On this device only</span>
+            </div>
+            <p id="my-card-summary" class="my-card-summary">
+              Add your name, blood type, allergies, and close contact to show fullscreen anytime.
+            </p>
+          </div>
+          <div class="my-card-bar-actions">
+            <button id="btn-show-card" class="btn btn-accent" type="button">
+              Show My Card
+            </button>
+            <button id="btn-edit-card" class="btn btn-primary" type="button">
+              Edit Card
+            </button>
+          </div>
+        </div>
+
         <!-- لوحة العرض الكبيرة للكلام اللي هيتنطق عشان اللي قدامك يقراه كمان -->
         <div
           id="speak-display"
@@ -309,9 +337,20 @@
         <div class="quick-phrases">
           <div class="quick-phrases-header">
             <h2 id="quick-phrases-title" class="section-title">One-Tap Quick Phrases</h2>
-            <div id="gender-toggle" class="gender-toggle" role="group" aria-label="صيغة الجمل" hidden>
-              <button id="btn-gender-m" class="gender-btn is-active" type="button" data-gender="m" aria-pressed="true">مذكر</button>
-              <button id="btn-gender-f" class="gender-btn" type="button" data-gender="f" aria-pressed="false">مؤنث</button>
+            <div class="phrases-header-controls">
+              <div id="gender-toggle" class="gender-toggle" role="group" aria-label="صيغة الجمل" hidden>
+                <button id="btn-gender-m" class="gender-btn is-active" type="button" data-gender="m" aria-pressed="true">مذكر</button>
+                <button id="btn-gender-f" class="gender-btn" type="button" data-gender="f" aria-pressed="false">مؤنث</button>
+              </div>
+              <button id="btn-manage-phrases" class="btn btn-surface btn-compact" type="button" aria-pressed="false">
+                Manage
+              </button>
+              <button id="btn-reset-phrase-order" class="btn btn-surface btn-compact" type="button" hidden>
+                Reset Order
+              </button>
+              <button id="btn-restore-hidden" class="btn btn-primary btn-compact" type="button" hidden>
+                Restore Hidden
+              </button>
             </div>
           </div>
 
@@ -328,13 +367,16 @@
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="emergency">
               Emergency
             </button>
+            <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="everyday">
+              Everyday
+            </button>
             <button class="cat-btn" type="button" role="tab" aria-selected="false" aria-controls="phrases-grid" data-category="custom">
               My Phrases
             </button>
           </div>
 
-          <!-- صندوق إضافة جملة شخصية تتحفظ على الجهاز -->
-          <div id="custom-phrase-box" class="custom-phrase-box" hidden>
+          <!-- صندوق إضافة جملة شخصية تحت كل مكان أو في جُملي الخاصة -->
+          <div id="custom-phrase-box" class="custom-phrase-box">
             <label id="custom-phrase-label" for="custom-phrase-input" class="sr-only">Write a phrase to save on your device</label>
             <input
               id="custom-phrase-input"
@@ -342,7 +384,7 @@
               type="text"
               dir="auto"
               maxlength="140"
-              placeholder="Write a phrase to save (your name, emergency contact)..."
+              placeholder="Add your own phrase under Hospital..."
             >
             <button id="btn-add-custom" class="btn btn-accent" type="button">
               Save Phrase
@@ -355,6 +397,11 @@
 
           <div id="phrases-grid" class="phrases-grid" role="tabpanel" aria-live="polite"></div>
         </div>
+
+        <!-- توضيح صريح لما يعمل بدون إنترنت وما يحتاج للاتصال -->
+        <p id="offline-info-note" class="offline-info-note">
+          Offline ready: Quick Phrases, My Card, and Settings work offline after first load. Live speech-to-text and Gemini AI replies need internet (local Smart Replies still work offline).
+        </p>
       </section>
 
     </main>
@@ -376,6 +423,116 @@
           Speak Again
         </button>
         <button id="btn-fs-close" class="btn btn-surface" type="button">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- شاشة تحرير «بطاقتي» — محفوظة على الجهاز فقط ولا تُرسل لأي خادم -->
+  <div
+    id="card-editor-overlay"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="card-editor-title"
+    hidden
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="card-editor-title" class="modal-title">Edit My Card</h2>
+        <button id="btn-card-editor-close" class="btn btn-surface btn-compact" type="button">
+          Close
+        </button>
+      </div>
+      <p id="card-editor-privacy" class="card-privacy-note">
+        Saved on this device only — never sent to Google Gemini or any server.
+      </p>
+
+      <form id="my-card-form" class="card-form" novalidate>
+        <div class="card-field">
+          <label id="card-label-name" for="card-input-name" class="card-label">Full Name</label>
+          <input id="card-input-name" class="card-input" type="text" dir="auto" maxlength="80" autocomplete="off" placeholder="Your name">
+        </div>
+
+        <div class="card-field">
+          <label id="card-label-blood" for="card-input-blood" class="card-label">Blood Type</label>
+          <select id="card-input-blood" class="card-input">
+            <option value="">Not set</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+          </select>
+        </div>
+
+        <div class="card-field">
+          <label id="card-label-allergies" for="card-input-allergies" class="card-label">Allergies</label>
+          <input id="card-input-allergies" class="card-input" type="text" dir="auto" maxlength="160" autocomplete="off" placeholder="e.g., Penicillin, peanuts (or None)">
+        </div>
+
+        <div class="card-field">
+          <label id="card-label-medical" for="card-input-medical" class="card-label">Important Medical Notes</label>
+          <textarea id="card-input-medical" class="card-input card-textarea" rows="2" dir="auto" maxlength="240" placeholder="Conditions, daily medications, communication preference..."></textarea>
+        </div>
+
+        <div class="card-field">
+          <label id="card-label-contact-name" for="card-input-contact-name" class="card-label">Close Contact Name</label>
+          <input id="card-input-contact-name" class="card-input" type="text" dir="auto" maxlength="80" autocomplete="off" placeholder="Family member or friend">
+        </div>
+
+        <div class="card-field">
+          <label id="card-label-contact-phone" for="card-input-contact-phone" class="card-label">Close Contact Phone</label>
+          <input id="card-input-contact-phone" class="card-input" type="tel" dir="ltr" maxlength="32" autocomplete="off" placeholder="+20 ... or phone number">
+        </div>
+
+        <div id="card-delete-confirm" class="inline-action-bar is-confirm" role="alertdialog" aria-labelledby="card-delete-confirm-text" hidden>
+          <span id="card-delete-confirm-text" class="inline-action-text">Delete all My Card details from this device?</span>
+          <div class="inline-action-btns">
+            <button id="btn-card-delete-confirm" class="btn btn-danger btn-compact" type="button">Delete Card</button>
+            <button id="btn-card-delete-cancel" class="btn btn-surface btn-compact" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <div class="card-form-actions">
+          <button id="btn-card-save" class="btn btn-accent" type="submit">Save Card</button>
+          <button id="btn-card-save-show" class="btn btn-primary" type="button">Save &amp; Show Fullscreen</button>
+          <button id="btn-card-delete" class="btn btn-danger" type="button">Delete Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- عرض «بطاقتي» بملء الشاشة بخط كبير واضح للغير مع زر نطق المعلومات الأساسية -->
+  <div
+    id="card-fullscreen-overlay"
+    class="fullscreen-overlay card-fullscreen-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="card-fs-heading"
+    hidden
+  >
+    <div class="fullscreen-card card-fullscreen-box">
+      <div class="card-fs-header">
+        <span id="card-fs-heading" class="card-fs-badge">MY COMMUNICATION CARD</span>
+        <p id="card-fs-intro" class="card-fs-intro">
+          I am deaf / hard of hearing / non-speaking. Please read my details below:
+        </p>
+      </div>
+
+      <div id="card-fs-content" class="card-fs-content" aria-live="polite"></div>
+
+      <div class="card-fs-actions">
+        <button id="btn-card-fs-speak" class="btn btn-accent" type="button">
+          Speak Card Aloud
+        </button>
+        <button id="btn-card-fs-edit" class="btn btn-primary" type="button">
+          Edit
+        </button>
+        <button id="btn-card-fs-close" class="btn btn-surface" type="button">
           Close
         </button>
       </div>

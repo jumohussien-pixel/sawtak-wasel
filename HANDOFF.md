@@ -1,31 +1,29 @@
 # Handoff — Sawtak Wasel («صوتك واصل»)
 
 ## Goal
-Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task (`v12`, Stage 3, Dec 25, 2026) upgraded hearing (conservative misrecognition correction + Undo, final-only punctuation, low-confidence/garbled noise warnings) and speaking (Egyptian-first voice ranking, localized voice labels, persistent Slow/Normal/Fast speed control, token-guarded non-overlapping TTS) without touching Stage 2's Gemini proxy or local fallback.
+Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task (`v13`, Stage 4, Dec 25, 2026) personalized the app on-device (My Card with fullscreen + Speak Aloud, frequent-phrases-first ranking + Reset Order, Everyday category + personal phrases under every place + Manage reorder/hide/restore, and hardened offline caching with honest bilingual offline notes) without breaking Stage 2 or Stage 3 and with zero vibration/flash alerts and zero personal data sent to any server.
 
 ## Decisions
-- **Misrecognition Correction + Undo (`app.js`, `index.html`, `style.css`):** 21 EN + 22 Egyptian AR context-anchored rules with numeric-signature guard (never alters numbers/prices) and name guard. Runs on final captions only (never interim/demo), shows compact `#correction-bar` with one-tap Undo restoring original punctuated text & refreshing Smart Quick Replies.
-- **Final-Only Punctuation (`applySentencePunctuation`):** Appends `?` (EN), `؟` (AR), or `.` on final captions only; interim text stays untouched while speaking.
-- **Noise Handling (`assessTranscriptQuality`):** Rejects garbled noise bursts (`repeated_chars`, `repeated_fragments`, `symbol_noise`, `broken_fragments`) with non-blocking `#noise-warning`; softens `0 < confidence < 0.55` lines (`.is-low-confidence` + `unclear`/`غير واضح` tag) and auto-clears warning on next clear sentence.
-- **Voices, Speed & Non-Overlapping TTS:** Upgraded `scoreVoice` (`ar-EG` +80, Salma/Shakir +50, natural/neural +120, eSpeak -60), added localized `formatVoiceLabel`, persistent `SPEECH_SPEED_STORAGE_KEY` (`slow`/`normal`/`fast`), and `activeSpeakToken` guarding all TTS timers/events so rapid taps never overlap.
-- **Stage 2 Preserved:** `_worker.js` (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`, `6.5s` server / `7s` client timeout, `/api/health` `configured: true`) untouched; no new data sent to any server.
-- **Benchmarks:** Local 6-turn Smart Quick Replies **80/80 (100%)**; Stage 3 misrecognition proof **20/20 fixed, 10/10 controls kept, 0 wrong changes**; 12 mobile screenshots (`360×740` & `390×844`) clean with `#btn-mic` always above the fold (`micBottom <= 688px`).
+- **My Card (`sawtak_wasel_my_card_v1`):** Device-only profile (name, blood type, allergies, medical notes, close contact name & phone) in `Type & Speak` (`#my-card-bar`, `#card-editor-overlay`, `#card-fullscreen-overlay`). Fullscreen view supports EN/AR RTL, `<bdi>` summary isolation, one-tap Speak Card Aloud, and inline confirmed delete. Never sent to `/api/smart-replies` or Gemini.
+- **Frequent Phrases First (`sawtak_wasel_phrase_usage_v1`):** Tracks tap counts on device across presets and personal phrases, sorts most-used first with `×N` badge, persists across reload, and resets via `#btn-reset-phrase-order`.
+- **Personal Place Phrases + Everyday + Manage Mode:** Added `everyday` (`Everyday` / `يومي`) EN + AR masculine/feminine presets; enabled adding personal phrases under every place (`sawtak_wasel_place_phrases_v1`); added **Manage** mode (`↑`/`↓` reorder in `sawtak_wasel_phrase_order_v1`, `Hide` preset in `sawtak_wasel_hidden_presets_v1`, `Restore Hidden (N)`, confirmed delete for personal phrases).
+- **Offline Readiness (`sw.js` `sawtak-wasel-v13`):** Caches `./` + `./index.html` + core assets; added live `#offline-banner` (`online`/`offline` listeners) and permanent `#offline-info-note` stating honestly what works offline (Quick Phrases, My Card, Settings, local Smart Replies) vs. needs internet (live speech-to-text, Gemini AI).
+- **Hard Limits & Verification:** Verified 0 vibration/flash code, 0 personal data leaks in intercepted `/api/smart-replies` payload, true SW offline reload (`onLine: false`), `micBottom: 591px` on `360×740`, `0` console/page errors, and 20 mobile screenshots (`360×740` & `390×844`, EN & AR).
 
 ## Modified Files
-- `index.html` — added `#noise-warning`, `#correction-bar`, and `.speed-row` (`Slow` / `Normal` / `Fast`).
-- `style.css` — added `.speech-notice`, `.caption-final.is-low-confidence`, `.caption-unclear-tag`, `.speed-row`/`.speed-toggle`/`.speed-btn`, and compact mobile layout when notice + Smart Quick Replies appear together.
-- `app.js` — added `correctMisrecognitions`, `applySentencePunctuation`, `assessTranscriptQuality`, `#correction-bar` Undo + `#noise-warning` wiring, upgraded `scoreVoice`/`formatVoiceLabel`, persistent `speechSpeed`, and `activeSpeakToken` TTS guard.
-- `sw.js` — bumped cache to `sawtak-wasel-v12`.
-- `README.md` — documented Stage 3 features and 30-case proof dated 25/12/2026.
-- `HANDOFF.md` — updated to `v12`.
+- `index.html` — added `#offline-banner`, `#my-card-bar`, `#card-editor-overlay`, `#card-fullscreen-overlay`, `everyday` tab, Manage/Reset/Restore buttons, and `#offline-info-note`.
+- `style.css` — added My Card bar/modal/fullscreen styles, frequent-usage badge, Manage mode stacked mobile rows, offline banner/note, and top toast clearance on fullscreen overlays.
+- `app.js` — implemented My Card CRUD/fullscreen/TTS, usage frequency sorting + Reset Order, per-place personal phrases + `everyday` presets + Manage reorder/hide/restore, and online/offline banner sync.
+- `sw.js` — bumped cache to `sawtak-wasel-v13`, added `./index.html` to `CORE_ASSETS`, and hardened navigation fallback.
+- `README.md` — documented Stage 4 features, offline honesty, and privacy verification dated 25/12/2026.
+- `HANDOFF.md` — updated to `v13`.
 
 ## Latest Commit / Version
-- App version: `v12` (`sw.js` cache `sawtak-wasel-v12`), pushed to `origin/main` and deployed to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (`/api/health` `configured: true`).
+- App version: `v13` (`sw.js` cache `sawtak-wasel-v13`), ready to commit/push to `origin/main` and deploy to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (`/api/health` `configured: true`).
 
 ## Risks
-- Web Speech API `confidence` is `0` on some Android/Chrome builds when confidence isn't reported; `assessTranscriptQuality` intentionally treats only `0 < confidence < 0.55` as low confidence so valid `confidence === 0` transcripts aren't falsely flagged.
-- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP verified all scenarios on `360x740` and `390x844`.
+- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP verified all Stage 4 flows (including true Service Worker offline reload) on `360×740` and `390×844`.
 - `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Ready for Stage 4 or user's next requested feature/polish (or optional full 80-sentence paced live Gemini benchmark).
+Deploy `v13` to GitHub and Cloudflare Pages Production, verify live `https://sawtak-wasel.pages.dev` and `/api/health`, post Pachat update, and await the user's next direction.

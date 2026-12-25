@@ -60,14 +60,15 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 ### 3. Type & Speak (`اكتب وانطق` — Text-to-Speech & Fullscreen Card)
 - **Smart Voice Ranking & Selector:** Automatically ranks natural/neural/Google voices above older robotic engines, lets users choose any installed voice, and remembers the preferred voice per language.
 - **Auto Script Detection:** Detects whether the typed or saved text is Arabic or English and selects a matching voice automatically — even if the UI is switched to the other language.
-- **One-Tap Categorized Quick Phrases** for everyday places: **Hospital**, **Shop**, **School**, and **Emergency** (with Arabic masculine/feminine phrasing toggle and an emergency communication notice).
-- **My Phrases (`جُملي`):** Save frequent personal phrases (name, medical notes, emergency contact) privately on your device via `localStorage` — safe wrapping for long text and works offline.
-- **Fullscreen Communication Card:** Displays the active phrase in massive high-contrast text readable across a noisy room, with Speak Again and keyboard Focus Trap.
+- **One-Tap Categorized Quick Phrases** for everyday places: **Hospital**, **Shop**, **School**, **Emergency**, and **Everyday** (with Arabic masculine/feminine phrasing toggle, automatic most-used-first ranking + **Reset Order**, personal phrases under every place, **Manage** mode to reorder/hide/restore presets, and an emergency communication notice).
+- **My Card (`بطاقتي`):** Device-only personal profile (name, blood type, allergies, medical notes, close contact name & phone) with a one-tap **Fullscreen Card** in the active language and **Speak Card Aloud**, plus confirmed delete — stored exclusively in `localStorage` and never sent to any server.
+- **My Phrases (`جُملي`):** Save frequent personal phrases privately on your device via `localStorage` — safe wrapping for long text and works offline.
+- **Fullscreen Communication Card:** Displays the active phrase or **My Card** in massive high-contrast text readable across a noisy room, with Speak Aloud and keyboard Focus Trap.
 
 ### 4. Installable Offline-First PWA & Accessibility
 - **Installable on Mobile:** Includes `manifest.json`, vector `icon.svg`, and crisp `192×192` + `512×512` PNG icons (`icon-192.png`, `icon-512.png`).
-- **Offline Support (`sw.js`):** Service Worker caches core assets so **Type & Speak**, **Quick Phrases**, **My Phrases**, and the **Fullscreen Card** work even in Airplane Mode.
-- **Accessible & Private:** WCAG 2.1 AA high-contrast palette (`#0d2b33`, `#0e7c86`, `#f2a541`), localized ARIA labels, zero tracking, zero login.
+- **Offline Support (`sw.js` — `sawtak-wasel-v13`):** Service Worker caches all core assets (`./`, `./index.html`, `./style.css`, `./app.js`, manifest, icons) so **Type & Speak**, **Quick Phrases**, **My Card**, **My Phrases**, **Settings**, and **local Smart Quick Replies** work fully offline after first load, paired with a live offline banner and honest bilingual note explaining what still needs internet (live speech-to-text & Gemini AI replies).
+- **Accessible & Private:** WCAG 2.1 AA high-contrast palette (`#0d2b33`, `#0e7c86`, `#f2a541`), localized ARIA labels, zero tracking, zero login, and zero vibration/flash alerts.
 
 ---
 
@@ -109,6 +110,13 @@ Cloudflare Pages Worker (_worker.js + _routes.json)
 - **Noise & low-confidence handling:** Detects low recognition confidence (`0 < confidence < 0.55`) and garbled audio bursts; blocks pure noise from appearing as factual captions, softens low-confidence lines with an `unclear` / `غير واضح` tag, and displays a friendly, non-blocking warning asking the speaker to repeat closer to the microphone (auto-clears on the next clear sentence).
 - **Upgraded voices, persistent speed control & zero-overlap TTS:** Prioritizes natural/neural Egyptian Arabic (`ar-EG`, e.g., Salma/Shakir) and English voices, formats voice labels cleanly in the current UI language, remembers chosen voice per language, adds a persistent **Slow / Normal / Fast** (`بطيء / عادي / سريع`) speed selector, and guards utterance callbacks with a monotonic token so rapid taps or `Stop Voice` never overlap or corrupt state.
 - **Stage 3 Proof (30-sentence benchmark):** **20 / 20 (100%)** misrecognized sentences (10 EN + 10 Egyptian AR) fixed accurately; **10 / 10 (100%)** must-not-change controls (numbers, prices, names, valid everyday phrases) untouched (**0 wrong changes**).
+
+### Stage 4 — Personalization & Offline Readiness (25/12/2026)
+- **My Card (`بطاقتي`):** On-device personal communication card (name, blood type, allergies, important medical notes, close contact name & phone) with simple editing, inline confirmed deletion, one-tap **Show My Card** fullscreen view in English (LTR) or Arabic (RTL), and **Speak Card Aloud** via the user's chosen voice & speed. Persists exclusively in `localStorage` (`sawtak_wasel_my_card_v1`) and is **never** sent to Gemini or any server.
+- **Frequent Phrases First:** Tracks per-phrase tap counts on device (`sawtak_wasel_phrase_usage_v1`), automatically floats the most-used phrases to the top with a subtle `×N` badge, and provides a clear one-tap **Reset Order** (`إعادة الترتيب`) button.
+- **Personal Place Phrases + Everyday Category + Manage Mode:** Added the **Everyday** (`يومي`) category alongside Hospital, Shop, School, Emergency, and My Phrases; owners can add their own personal phrases under **every place**, reorder phrases (`↑`/`↓`), hide unused presets, and restore hidden presets anytime (`Restore Hidden (N)` / `إظهار المخفي (N)`). All personal phrases, ordering, and hidden presets persist on device.
+- **Verified Offline Support & Honest Note (`sw.js` `sawtak-wasel-v13`):** Tested in headless Chrome with Service Worker active and network disabled — full offline reload succeeds, **My Card**, **Quick Phrases**, personal phrases, and settings work completely offline, and **Smart Quick Replies** falls back instantly to the local engine with zero error screen. Includes a live offline banner (`#offline-banner`) and a permanent bilingual note clearly stating what works offline vs. what still needs internet (live speech recognition and Gemini AI suggestions).
+- **Hard Privacy & Comfort Limits Verified:** **0 vibration alerts**, **0 flash alerts**, and **0 personal data leaks** confirmed by intercepting live `/api/smart-replies` payloads while My Card and personal phrases were populated.
 
 ---
 

@@ -20,11 +20,11 @@ Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` tog
 - `README.md`, `HANDOFF.md` — full competition-ready documentation dated `25/12/2026`.
 
 ## Latest Commit / Version
-- App version: `v14` (`sw.js` cache `sawtak-wasel-v14`), ready to commit/push to `origin/main` and deploy to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (plus `/evidence.html`, `/demo.html`, `/api/health`).
+- App version: `v14` (`sw.js` cache `sawtak-wasel-v14`), Stage 5 code commit `dfac6b9` on `origin/main`, deployed to Cloudflare Pages Production (`46d4ab24-6f36-422e-bbe7-79fabdf6d557` → `https://sawtak-wasel.pages.dev`, `/evidence.html`, `/demo.html`, `/api/health` verified live with `configured: true`).
 
 ## Risks
 - Physical phone microphone acoustic testing and external real-user studies have not been run yet (explicitly documented as honest limitations in `evidence.html` and `README.md`).
 - `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Run final secret/policy preflight scan, commit & push `v14` + `sawtak-wasel-demo-v13.mp4` to GitHub, deploy `v14` to Cloudflare Pages Production via Direct Upload, verify live endpoints (`/`, `/evidence.html`, `/demo.html`, `/api/health`, live Gemini prompt fix), and post Pachat update.
+Stage 5 (`v14`) is fully built, tested, pushed to GitHub, and verified live on Cloudflare Pages Production. Ready for optional owner-side YouTube upload of `sawtak-wasel-demo-v13.mp4`, physical phone microphone testing, and competition submission.

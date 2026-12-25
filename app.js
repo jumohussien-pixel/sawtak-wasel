@@ -13,6 +13,9 @@
   const CATEGORY_STORAGE_KEY = "sawtak_wasel_category_v1";
   const GENDER_STORAGE_KEY = "sawtak_wasel_ar_gender_v1";
   const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
+  const SMART_REPLIES_PROXY_URL = "/api/smart-replies";
+  const SMART_REPLIES_TIMEOUT_MS = 3500;
+  const CONVERSATION_MEMORY_LIMIT = 6;
 
   const I18N = {
     en: {
@@ -39,38 +42,8 @@
       captionsEmpty: "Tap the microphone button below to see live speech captions here...",
       smartRepliesTitle: "Smart Quick Replies",
       smartRepliesAria: "Suggested smart quick replies",
-      smartReplies: {
-        pain: [
-          "The pain is in my chest",
-          "The pain is in my stomach",
-          "The pain is in my head",
-          "I can't tell where exactly"
-        ],
-        price: [
-          "Too expensive for me",
-          "Is there a discount?",
-          "I'll take it",
-          "Please write the price"
-        ],
-        identity: [
-          "I'll write my name now",
-          "I'll write my phone number",
-          "I'll write my address",
-          "One moment, here is my ID"
-        ],
-        yesno: [
-          "Yes",
-          "No",
-          "I'm not sure",
-          "Could you clarify?"
-        ],
-        general: [
-          "Okay, I understand",
-          "Could you repeat that?",
-          "Please write it down",
-          "Thank you"
-        ]
-      },
+      smartRepliesLoading: "Refining...",
+      smartRepliesAiBadge: "Gemini AI",
       controlsAria: "Caption controls",
       btnStop: "Stop",
       btnClear: "Clear",
@@ -90,7 +63,7 @@
       micHintListening: "Tap again to stop",
       micHintStarting: "Starting mic...",
       micHintDemo: "Sample demo running...",
-      micPrivacyNote: "Mic runs in your browser — no audio is saved.",
+      micPrivacyNote: "Mic audio isn't saved. Smart replies may send heard text to Google Gemini — never saved phrases or personal data.",
       emergencyNote: "Note: These phrases help you communicate with people nearby and do not place an emergency call.",
       btnDemo: "Try Sample Demo",
       btnCopyUrl: "Copy Link for Chrome",
@@ -223,52 +196,8 @@
       captionsEmpty: "اضغط على زرار المايك تحت عشان الكلام يظهر هنا بخط كبير...",
       smartRepliesTitle: "ردود ذكية سريعة",
       smartRepliesAria: "ردود ذكية مقترحة حسب آخر جملة",
-      smartReplies: {
-        pain: [
-          "الألم في صدري",
-          "الألم في بطني",
-          "الألم في راسي",
-          "مش عارف أحدد"
-        ],
-        price: [
-          "غالي عليا",
-          "في خصم؟",
-          "هاخده",
-          "اكتب السعر لو سمحت"
-        ],
-        identity: [
-          "هكتبلك اسمي دلوقتي",
-          "هكتبلك رقم تليفوني",
-          "هكتبلك العنوان",
-          "لحظة هطلعلك البطاقة"
-        ],
-        yesno: [
-          "أيوه",
-          "لأ",
-          "مش متأكد",
-          "ممكن توضّح؟"
-        ],
-        general: [
-          "تمام، فهمت",
-          "ممكن تعيد؟",
-          "اكتبها لي لو سمحت",
-          "شكراً لحضرتك"
-        ]
-      },
-      smartRepliesFem: {
-        pain: [
-          "الألم في صدري",
-          "الألم في بطني",
-          "الألم في راسي",
-          "مش عارفة أحدد"
-        ],
-        yesno: [
-          "أيوه",
-          "لأ",
-          "مش متأكدة",
-          "ممكن توضّح؟"
-        ]
-      },
+      smartRepliesLoading: "جاري التحسين...",
+      smartRepliesAiBadge: "Gemini AI",
       controlsAria: "أدوات التحكم في الكلام",
       btnStop: "إيقاف",
       btnClear: "مسح",
@@ -288,7 +217,7 @@
       micHintListening: "اضغط تاني عشان توقف",
       micHintStarting: "جاري تشغيل المايك...",
       micHintDemo: "المثال الجاهز شغّال...",
-      micPrivacyNote: "الصوت يعمل عبر متصفحك ولا يتم تسجيله أو حفظه.",
+      micPrivacyNote: "صوت المايك لا يُحفظ. الردود الذكية قد ترسل الكلام المسموع لـ Google Gemini — بدون جملك المحفوظة أو بياناتك.",
       emergencyNote: "ملحوظة: جمل الطوارئ للتواصل مع اللي حواليك ومش اتصال مباشر بخدمات الإنقاذ.",
       btnDemo: "جرّب مثال جاهز",
       btnCopyUrl: "انسخ الرابط لـ Chrome",
@@ -455,6 +384,7 @@
   const interimCaptionEl = document.getElementById("interim-caption");
   const smartRepliesEl = document.getElementById("smart-replies");
   const smartRepliesTitleEl = document.getElementById("smart-replies-title");
+  const smartRepliesStatusEl = document.getElementById("smart-replies-status");
   const smartRepliesGrid = document.getElementById("smart-replies-grid");
   const controlsBar = document.getElementById("controls-bar");
   const btnStop = document.getElementById("btn-stop");
@@ -510,6 +440,13 @@
   let currentLang = loadSavedLang();
   let fontSize = loadSavedFontSize();
   let finalLines = [];
+  let conversationTurns = [];
+  let lastClearedTurns = [];
+  let smartReplyRequestId = 0;
+  let smartReplyAbortCtrl = null;
+  let interimSmartTimer = null;
+  let proxyNotConfigured = false;
+  let proxyCooldownUntil = 0;
   let recognition = null;
   let recognitionLang = I18N[currentLang].speechLang;
   let shouldListen = false;
@@ -939,6 +876,8 @@
     if (!cleanText) {
       return;
     }
+    clearTimeout(interimSmartTimer);
+    interimSmartTimer = null;
     captionsEmpty.hidden = true;
     finalLines.push(cleanText);
 
@@ -949,68 +888,298 @@
     finalCaptionsEl.appendChild(lineEl);
 
     scrollCaptionsToBottom();
-    updateSmartReplies();
+    const localPlan = buildLocalSmartReplies(cleanText, currentLang, arGender, conversationTurns);
+    pushConversationTurn("other", cleanText, localPlan.intent, localPlan.subIntent);
+    renderSmartReplyResult(localPlan, false);
+    requestProxySmartReplies(cleanText, localPlan);
   }
 
-  /* ================= 9ب. الردود الذكية السريعة (تحليل محلي بالكلمات المفتاحية فقط) ================= */
-  function normalizeForMatch(text) {
+  /* ================= 9ب. محرك الردود الذكية السريعة (ذاكرة 6 أدوار + Gemini Proxy + Fallback محلي) ================= */
+  function pushConversationTurn(role, text, intent, subIntent) {
+    const clean = (text || "").trim().slice(0, 240);
+    if (!clean) {
+      return;
+    }
+    conversationTurns.push({
+      role: role === "user" ? "user" : "other",
+      text: clean,
+      intent: intent || "general",
+      subIntent: subIntent || ""
+    });
+    if (conversationTurns.length > CONVERSATION_MEMORY_LIMIT) {
+      conversationTurns = conversationTurns.slice(-CONVERSATION_MEMORY_LIMIT);
+    }
+  }
+
+  function normalizeArabicDigits(text) {
     return (text || "")
+      .replace(/[\u0660-\u0669]/g, function (d) {
+        return String(d.charCodeAt(0) - 0x0660);
+      })
+      .replace(/[\u06F0-\u06F9]/g, function (d) {
+        return String(d.charCodeAt(0) - 0x06F0);
+      });
+  }
+
+  function normalizeForMatch(text) {
+    return normalizeArabicDigits(text || "")
       .toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
       .replace(/[أإآ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/\s+/g, " ")
       .trim();
   }
 
-  function detectSmartReplyIntent(sentence) {
-    const raw = (sentence || "").trim();
-    const norm = normalizeForMatch(raw);
-    if (!norm) {
-      return null;
+  function extractContextEntities(raw, norm) {
+    const cleanNumText = normalizeArabicDigits(raw || "");
+    const entities = {
+      firstNumber: "",
+      priceText: "",
+      timeText: "",
+      qtyText: ""
+    };
+
+    // استخراج الوقت مثل 5:30 أو 5 pm أو الساعة 4
+    const clockMatch = cleanNumText.match(/\b(\d{1,2}:\d{2}(?:\s*(?:am|pm|ص|م))?)\b/i);
+    if (clockMatch) {
+      entities.timeText = clockMatch[1].trim();
+    } else {
+      const hourEn = norm.match(/\b(\d{1,2}\s*(?:am|pm|o'clock|hours?|hrs?|minutes?|mins?|days?|weeks?))\b/i);
+      const hourAr = norm.match(/(?:الساعه\s*(\d{1,2})|(\d{1,2})\s*(?:ساعه|ساعات|دقيقه|دقايق|ايام|يوم|اسبوع|اسابيع))/);
+      if (hourEn) {
+        entities.timeText = hourEn[1].trim();
+      } else if (hourAr) {
+        entities.timeText = (hourAr[1] ? "الساعة " + hourAr[1] : hourAr[0]).trim();
+      }
     }
 
-    const padded = " " + norm.replace(/[،؟?!.,:;()[\]"'«»\-—]/g, " ") + " ";
-
-    // 1. أسئلة الألم والصحة
-    if (
-      / (?:و|ف|ب)?(?:ال)?(?:الم|المك|الام|دوا|دواء|دواك|علاج|دكتور|كشف|تعب|تعبان|تعبانه|مريض|مريضه|صداع|سخونيه|حراره|حساسيه|تنفس|صدر|صدرك|صدري|بطن|بطنك|بطني|راس|راسك|راسي|ظهر|ظهرك|ضهر|ضهرك|اسنان|سنان|مستشفي|عياده|ضغط|سكر) /.test(
-        padded
-      ) ||
-      /(وجع|بيوجع|توجع|موجوع|حاسس بايه|حاسه بايه|بتحس بايه|بتشتكي|\bpain\b|\bhurts?\b|\bach(?:e|es|ing)\b|\bsick\b|\bsymptoms?\b|\bfever\b|\bheadache\b|\bdizzy\b|\bmedicine\b|\bmedication\b|\bdoctor\b|\ballerg(?:y|ic)\b|\bchest\b|\bstomach\b|\bhead\b|\bthroat\b|\bbreath(?:e|ing)\b|\bhospital\b|\bclinic\b|\bunwell\b|where does it hurt|how do you feel)/.test(
-        norm
-      )
-    ) {
-      return "pain";
+    // استخراج السعر مع العملة إن وجدت (تجاهل أرقام الهواتف 7+ أرقام)
+    const priceEnBefore = cleanNumText.match(/([$€£]\s*\d{1,6}(?:[.,]\d{1,2})?)/);
+    const priceEnAfter = norm.match(/\b(\d{1,6}(?:[.,]\d{1,2})?)\s*(dollars?|bucks?|pounds?|egp|sar|eur|usd|le)\b/i);
+    const priceAr = norm.match(/\b(\d{1,6}(?:[.,]\d{1,2})?)\s*(جنيه|جنيهات|ريال|دولار|قرش|الف)\b/);
+    if (priceEnBefore) {
+      entities.priceText = priceEnBefore[1].replace(/\s+/g, "");
+    } else if (priceEnAfter) {
+      entities.priceText = priceEnAfter[1] + " " + priceEnAfter[2];
+    } else if (priceAr) {
+      entities.priceText = priceAr[1] + " " + priceAr[2];
     }
 
-    // 2. أسئلة السعر والشراء والدفع
-    if (
-      / (?:ب|ال)?(?:بكام|سعر|سعره|سعرها|تمن|تمنه|تمنها|جنيه|ريال|دولار|فلوس|حساب|حسابك|فاتوره|خصم|تخفيض|عرض|كاش|فيزا|كارت|ادفع|هتدفع|دفع|غالي|غاليه|رخيص|رخيصه|تكلفه|يكلف|مقاس|لون) /.test(
-        padded
-      ) ||
-      /(\bprice\b|\bcosts?\b|how much|\bdollars?\b|\bpounds?\b|\btotal\b|\bbill\b|\breceipt\b|\bdiscount\b|\bsale\b|\bcash\b|\bcard\b|\bpay(?:ment)?\b|\bexpensive\b|\bcheap\b|\bcharge\b|\bfee\b|\bsize\b|\bcolor\b|\bbuy\b)/.test(
-        norm
-      )
-    ) {
-      return "price";
+    // استخراج الكمية أو المقاس
+    const qtyEn = norm.match(/\b(\d{1,3})\s*(pieces?|items?|boxes?|bags?|bottles?|kilos?|kg|packs?|cups?|tickets?)\b/i);
+    const sizeEn = norm.match(/\bsize\s*(\d{1,3}|xs|s|m|l|xl|xxl|small|medium|large)\b/i);
+    const qtyAr = norm.match(/\b(\d{1,3})\s*(قطع|قطعه|حبه|حبات|كيلو|علب|علبه|اكياس|كيس|ازازه|تذاكر|تذكره|واحد|واحده)\b/);
+    const sizeAr = norm.match(/(?:مقاس|قياس)\s*(\d{1,3}|كبير|صغير|وسط|لارج|ميديم|سمول)/);
+    if (sizeEn) {
+      entities.qtyText = "size " + sizeEn[1].toUpperCase();
+    } else if (sizeAr) {
+      entities.qtyText = "مقاس " + sizeAr[1];
+    } else if (qtyEn) {
+      entities.qtyText = qtyEn[1] + " " + qtyEn[2];
+    } else if (qtyAr) {
+      entities.qtyText = qtyAr[1] + " " + qtyAr[2];
     }
 
-    // 3. أسئلة الاسم أو العنوان أو رقم التليفون أو البطاقة
-    if (
-      / (?:ال)?(?:اسمك|اسمه|اسم|عنوانك|عنوان|تليفون|تليفونك|تلفون|تلفونك|موبايل|موبايلك|رقمك|بطاقه|هويه|بياناتك|مكانك) /.test(
-        padded
-      ) ||
-      /(اسم حضرتك|ساكن فين|ساكنه فين|رقم التليفون|رقم الهاتف|الرقم القومي|your name|what(?:'s| is) your name|full name|\baddress\b|where do you live|phone number|your number|mobile number|\btelephone\b|contact number|your id|\bid card\b|\bidentity\b)/.test(
-        norm
-      )
-    ) {
-      return "identity";
+    // استخراج أول رقم قصير (1-6 أرقام) لو لم يكن رقم هاتف طويل
+    const plainNum = norm.match(/(?:^|\s)(\d{1,6})(?=\s|$|[.,؟?!])/);
+    if (plainNum) {
+      entities.firstNumber = plainNum[1];
+    } else {
+      const spokenMap = [
+        [/\b(خمسين|fifty)\b/, "50"],
+        [/\b(ميه|مايه|مئه|hundred)\b/, "100"],
+        [/\b(ميتين|متين|two hundred)\b/, "200"],
+        [/\b(تلتميه|three hundred)\b/, "300"],
+        [/\b(خمسميه|five hundred)\b/, "500"],
+        [/\b(الف|thousand)\b/, "1000"],
+        [/\b(عشرين|twenty)\b/, "20"],
+        [/\b(تلاتين|thirty)\b/, "30"],
+        [/\b(اتنين|اثنين|two)\b/, "2"],
+        [/\b(تلاته|ثلاثه|three)\b/, "3"],
+        [/\b(اربعه|four)\b/, "4"],
+        [/\b(خمسه|five)\b/, "5"]
+      ];
+      for (let i = 0; i < spokenMap.length; i += 1) {
+        if (spokenMap[i][0].test(norm)) {
+          entities.firstNumber = spokenMap[i][1];
+          break;
+        }
+      }
     }
 
-    // 4. أسئلة نعم أو لا
+    return entities;
+  }
+
+  function scoreSmartReplyIntents(raw, norm, recentTurns) {
+    const padded = " " + norm.replace(/[،؟?!.,:;()[\]"'«»\-—/]/g, " ") + " ";
+    const scores = {
+      emergency: 0,
+      pain: 0,
+      price: 0,
+      name: 0,
+      address: 0,
+      phone: 0,
+      time: 0,
+      quantity: 0,
+      yesno: 0,
+      greeting: 0,
+      thanks: 0
+    };
+
+    function addScore(intent, regex, weight, usePadded) {
+      if (regex.test(usePadded ? padded : norm)) {
+        scores[intent] += weight;
+      }
+    }
+
+    // 1. طوارئ (أولوية قصوى للسلامة)
+    addScore(
+      "emergency",
+      / (?:ال)?(?:اسعاف|حريقه|حريق|نار|انقذوني|انقذني|النجده|نجده|شرطه|بوليس|خطر|نزيف|حادثه|حادث|طواري|الحقوني|الحقني|خطف|سرقه|بيموت|اتخنقت|اغمي) /,
+      100,
+      true
+    );
+    addScore(
+      "emergency",
+      /(مش قادر اخد نفسي|مش قادر اتنفس|مش قادره اتنفس|مغمي عليه|مغمي عليها|طلب اسعاف|اتصل بالاسعاف|\bemergency\b|\bambulance\b|\b911\b|\b999\b|\b123\b|\bfire\b|help me now|urgent help|\bfainted\b|\bunconscious\b|\bbleeding\b|can(?:'t|not) breathe|\bchoking\b|\baccident\b|\bpolice\b|\bdanger\b|heart attack|\bstroke\b|call for help|someone fell)/,
+      100,
+      false
+    );
+
+    // 2. ألم وصحة (بدون أي تشخيص)
+    addScore(
+      "pain",
+      / (?:و|ف|ب)?(?:ال)?(?:الم|المك|الام|دوا|دواء|دواك|ادويه|علاج|دكتور|طبيب|كشف|تعب|تعبان|تعبانه|مريض|مريضه|صداع|سخونيه|سخن|سخنه|حراره|حساسيه|تنفس|صدر|صدرك|صدري|بطن|بطنك|بطني|معده|معدتك|راس|راسك|راسي|ظهر|ظهرك|ضهر|ضهرك|اسنان|سنان|زور|زورك|حلق|كحه|دوخه|دايخ|دايخه|غثيان|ترجيع|ضغط|سكر|مستشفي|عياده|تحاليل|اشعه|روشته|جرح|برشام|مضاد|سلامتك) /,
+      42,
+      true
+    );
+    addScore(
+      "pain",
+      /(وجع|بيوجع|توجع|موجوع|حاسس بايه|حاسه بايه|بتحس بايه|بتشتكي|بتاخد دوا|بتاخدي دوا|\bpain\b|\bhurts?\b|\bhurting\b|\bach(?:e|es|ing)\b|\bsore\b|\bsick\b|\bill\b|\bsymptoms?\b|\bfever\b|\btemperature\b|\bheadache\b|\bbackache\b|\bdizzy\b|\bnausea\b|\bcough\b|\bmedicine\b|\bmedication\b|\bpills?\b|\bprescription\b|\bdoctor\b|\bnurse\b|\ballerg(?:y|ic)\b|\bchest\b|\bstomach\b|\bbelly\b|\b(?:my|your) head\b|\b(?:my|your|lower) back\b|\bthroat\b|\btooth\b|\bbreath(?:e|ing)\b|\bhospital\b|\bclinic\b|\bunwell\b|blood pressure|\bdiabetes\b|\binjury\b|\bwound\b|how do you feel|what brings you in)/,
+      42,
+      false
+    );
+
+    // 3. السعر والفلوس والدفع
+    addScore(
+      "price",
+      / (?:ب|ال)?(?:بكام|بكم|سعر|سعره|سعرها|اسعار|تمن|تمنه|تمنها|جنيه|جنيهات|ريال|دولار|فلوس|حساب|حسابك|فاتوره|خصم|تخفيض|عرض|كاش|فيزا|كارت|ادفع|هتدفع|هتدفعي|دفع|غالي|غاليه|رخيص|رخيصه|تكلفه|يكلف|الباقي) /,
+      40,
+      true
+    );
+    addScore(
+      "price",
+      /(عامل كام|عامله كام|عاملين كام|تعمل كام|بكام دي|بكام ده|كام دي|كام ده|حسابك كام|السعر كام|\bprice\b|\bcosts?\b|how much|\bdollars?\b|\bbucks?\b|\bpounds?\b|\begp\b|\btotal\b|\bbill\b|\breceipt\b|\bdiscount\b|\bsale\b|\boffer\b|\bcash\b|\bcredit card\b|\bdebit card\b|\bdebit\b|by card|\bcredit\b|\bvisa\b|\bpay(?:ment)?\b|\bexpensive\b|\bcheap\b|\bcharge\b|\bfee\b|\bworth\b|\$\s*\d+)/,
+      40,
+      false
+    );
+
+    // 4. الاسم والهوية
+    addScore(
+      "name",
+      / (?:ال)?(?:اسمك|اسمه|اسمها|اسم|بطاقه|بطاقتك|هويه|هويتك|باسبور|بياناتك) /,
+      42,
+      true
+    );
+    addScore(
+      "name",
+      /(اسم حضرتك|اسمك ايه|الاسم بالكامل|الاسم رباعي|الرقم القومي|جواز السفر|مين حضرتك|انت مين|your name|what(?:'s| is) your name|full name|first name|last name|who are you|your id|\bid card\b|\bpassport\b|national id|\bidentification\b|spell your name)/,
+      44,
+      false
+    );
+
+    // 5. العنوان والمكان والاتجاهات
+    addScore(
+      "address",
+      / (?:ال)?(?:عنوانك|عنوان|شارع|حي|منطقه|لوكيشن|موقع|طريق|محطه|موقف|شقه|عماره) /,
+      40,
+      true
+    );
+    addScore(
+      "address",
+      /(ساكن فين|ساكنه فين|بتسكن فين|فين البيت|فين الشارع|انهي شارع|انهي منطقه|الدور الكام|رقم الشقه|فين مكان|اوصل ازاي|اروح ازاي|\baddress\b|where do you live|your street|street name|\bapartment\b|\bbuilding\b|\bfloor\b|\bneighborhood\b|\blocation\b|\bdirections?\b|how do i get to|where is the|nearest station|zip code)/,
+      40,
+      false
+    );
+
+    // 6. رقم التليفون والتواصل
+    addScore(
+      "phone",
+      / (?:ال)?(?:تليفون|تليفونك|تلفون|تلفونك|موبايل|موبايلك|رقمك|واتس|واتساب) /,
+      42,
+      true
+    );
+    addScore(
+      "phone",
+      /(رقم التليفون|رقم الهاتف|رقم الموبايل|اتصل بيك|اكلمك علي|رقم للتواصل|رقم طواري|رقم اهلك|phone number|your number|\bmobile\b|cell number|\btelephone\b|contact number|\bwhatsapp\b|call you|text you|reach you|emergency contact|\bphone\b)/,
+      42,
+      false
+    );
+
+    // 7. الوقت والمواعيد والمدة
+    addScore(
+      "time",
+      / (?:ال)?(?:ساعه|ساعات|دقيقه|دقايق|امتي|امتا|معاد|معادك|موعد|موعدك|بكره|امبارح|اسبوع|اسابيع|ايام|تأخير|تاخير|انتظار) /,
+      34,
+      true
+    );
+    addScore(
+      "time",
+      /(من امتي|من امتا|الساعه كام|بقاله قد ايه|بقالك قد ايه|بقالها قد ايه|من كام يوم|الاسبوع الجاي|هتخلص امتي|تفتح امتي|تقفل امتي|فاضل قد ايه|قد ايه وقت|يوم (?:الحد|الاتنين|التلات|الاربع|الخميس|الجمعه|السبت)|what time|\bwhen\b|\bappointment\b|\bschedule\b|\btomorrow\b|\btonight\b|\byesterday\b|next week|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|o'clock|\b\d{1,2}:\d{2}\b|\b\d{1,2}\s*(?:am|pm)\b|\bminutes?\b|\bhours?\b|how long|wait time|\bwaiting\b|open until|close at|since when|until when)/,
+      36,
+      false
+    );
+    addScore("time", /\b(today|النهارده)\b/, 14, false);
+
+    // 8. الكمية والمقاس واللون
+    addScore(
+      "quantity",
+      / (?:ال)?(?:كميه|مقاس|مقاسك|قياس|كبير|صغير|وسط|لارج|ميديم|سمول|لون|الوان|قطعه|قطعتين|قطع|كيلو|علبه|علب|كيس|ازازه|تذاكر|تذكره) /,
+      36,
+      true
+    );
+    addScore(
+      "quantity",
+      /(كام واحد|كام واحده|كام قطعه|كام حبه|كام كيلو|عايز كام|محتاج كام|انهي لون|عايز انهي|how many|\bquantity\b|what size|\bsize\b|\bsmall\b|\bmedium\b|\blarge\b|extra large|\bcolou?r\b|which one|\bpieces?\b|\bbottles?\b|\bbox(?:es)?\b|\bbags?\b|\bkilos?\b|just one)/,
+      38,
+      false
+    );
+
+    // 9. التحية
+    addScore(
+      "greeting",
+      / (?:اهلا|مرحبا|ازيك|ازيكم|اخبارك|نورت|تشرفنا) /,
+      34,
+      true
+    );
+    addScore(
+      "greeting",
+      /(السلام عليكم|وعليكم السلام|اهلا وسهلا|اهلا بيك|اهلا بحضرتك|ازي حضرتك|عامل ايه|عامله ايه|صباح الخير|مساء الخير|نورت المكان|\bhello\b|\bhi\b|\bhey\b|good morning|good afternoon|good evening|\bwelcome\b|how are you|nice to meet you|how's it going|what's up)/,
+      38,
+      false
+    );
+
+    // 10. الشكر والوداع
+    addScore(
+      "thanks",
+      / (?:شكرا|متشكر|متشكره|تسلم|ممنون|باي) /,
+      32,
+      true
+    );
+    addScore(
+      "thanks",
+      /(الف شكر|تسلم ايدك|ربنا يخليك|الله يخليك|جزاك الله|يعطيك العافيه|كتر خيرك|مع السلامه|thank you|\bthanks\b|appreciate it|\bgrateful\b|\bgoodbye\b|\bbye\b|see you|have a (?:nice|great) day|take care)/,
+      34,
+      false
+    );
+
+    // 11. أسئلة نعم أو لا
     if (
-      /^(هل|هو|هي|انت|انتي|حضرتك|ممكن|ينفع|عايز|عايزه|محتاج|محتاجه|عندك|معاك|معاكي|فاهم|فاهمه|جاهز|جاهزه|موافق|موافقه|تحب|تحبي|تقدر|تقدري)(\s|$)/.test(
+      /^(هل|هو|هي|انت|انتي|حضرتك|ممكن|ينفع|عايز|عايزه|محتاج|محتاجه|عندك|معاك|معاكي|فاهم|فاهمه|جاهز|جاهزه|موافق|موافقه|تحب|تحبي|تقدر|تقدري|خلصت|خلصتي|اكلت|شربت|سمعت)(\s|$)/.test(
         norm
       ) ||
       /(ولا لا|تمام كده|متاكد|متاكده| صح\s*[؟?]?$)/.test(norm) ||
@@ -1018,55 +1187,542 @@
         norm
       )
     ) {
-      return "yesno";
+      scores.yesno += 26;
     }
 
-    // 5. أي جملة عامة أخرى
-    return "general";
+    // سياق آخر 6 أدوار من المحادثة
+    const recent = Array.isArray(recentTurns) ? recentTurns.slice(-CONVERSATION_MEMORY_LIMIT) : [];
+    const recentIntents = recent.slice(-3).map(function (turn) {
+      return turn.intent;
+    });
+    const lastIntent = recent.length > 0 ? recent[recent.length - 1].intent : "";
+
+    const isDurationQuestion = /(من امتي|من امتا|بقاله قد ايه|بقالك قد ايه|بقالها قد ايه|من كام يوم|من امبارح|من زمان|since when|how long|when did it start|for how many days)/.test(
+      norm
+    );
+    const isBareNumberTurn = /^(?:بـ?\s*)?\$?\d{1,6}(?:\s*(?:جنيه|ريال|دولار|dollars?|pounds?|egp|%|قطعه|pieces?))?$/.test(
+      norm
+    );
+
+    if (isDurationQuestion && recentIntents.indexOf("pain") !== -1 && scores.pain === 0) {
+      scores.pain += 46;
+    }
+    if (isBareNumberTurn && recentIntents.indexOf("price") !== -1 && scores.price === 0) {
+      scores.price += 44;
+    } else if (isBareNumberTurn && lastIntent === "quantity" && scores.quantity === 0) {
+      scores.quantity += 40;
+    } else if (isBareNumberTurn && lastIntent === "time" && scores.time === 0) {
+      scores.time += 40;
+    }
+
+    return scores;
   }
 
-  function getSmartRepliesForIntent(intent) {
-    const dict = t();
+  function detectPainSubIntent(norm, hasTimeSignal) {
     if (
-      currentLang === "ar" &&
-      arGender === "f" &&
-      dict.smartRepliesFem &&
-      dict.smartRepliesFem[intent]
+      hasTimeSignal ||
+      /(من امتي|من امتا|بقاله قد ايه|بقالك قد ايه|بقالها قد ايه|من كام يوم|من امبارح|من زمان|since when|how long|when did|for how many days|started when)/.test(
+        norm
+      )
     ) {
-      return dict.smartRepliesFem[intent];
+      return "pain_duration";
     }
-    return (dict.smartReplies && dict.smartReplies[intent]) || dict.smartReplies.general;
+    if (
+      /(شديد|جامد|قوي|خفيف|من 1 ل 10|من واحد لعشره|درجه الوجع|بيزيد|مستمر|how bad|how severe|scale of|out of 10|sharp|dull|getting worse|constant)/.test(
+        norm
+      )
+    ) {
+      return "pain_severity";
+    }
+    if (
+      /(دوا|دواء|ادويه|علاج|برشام|مضاد|حساسيه|روشته|مواعيد الدوا|medicine|medication|taking any|pills|allergy|allergic|prescription|dosage)/.test(
+        norm
+      )
+    ) {
+      return "pain_medication";
+    }
+    return "pain_location";
+  }
+
+  function isUnclearSentence(raw, norm) {
+    const words = norm.replace(/[،؟?!.,:;()[\]"'«»\-—]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      return true;
+    }
+    if (words.length <= 2 && /^(يعني|امم|بص|لحظه|ثانيه|ايه ده|مش عارف|اه|ممم|ها|hmm|umm|uh|wait|huh|what|sorry|well|like|something|stuff)$/.test(words[0])) {
+      return true;
+    }
+    if (words.length === 1 && words[0].length <= 3 && !/^(yes|no|hi|hey|ok|okay|ايوه|لأ|لا|اه)$/.test(words[0])) {
+      return true;
+    }
+    if (/\.\.\.$/.test(raw.trim()) && words.length <= 3) {
+      return true;
+    }
+    return false;
+  }
+
+  function buildLocalSmartReplies(sentence, lang, gender, recentTurns) {
+    const raw = (sentence || "").trim();
+    const norm = normalizeForMatch(raw);
+    const isAr = lang === "ar";
+    const isFem = isAr && gender === "f";
+
+    if (!norm) {
+      return { intent: null, subIntent: "", replies: [], source: "local", isEmergency: false };
+    }
+
+    const entities = extractContextEntities(raw, norm);
+    const scores = scoreSmartReplyIntents(raw, norm, recentTurns);
+
+    const ranked = Object.keys(scores)
+      .map(function (key) {
+        return { intent: key, score: scores[key] };
+      })
+      .filter(function (item) {
+        return item.score > 0;
+      })
+      .sort(function (a, b) {
+        return b.score - a.score;
+      });
+
+    let topIntent = ranked.length > 0 ? ranked[0].intent : isUnclearSentence(raw, norm) ? "unclear" : "general";
+    let secondIntent = ranked.length > 1 && ranked[1].score >= 34 ? ranked[1].intent : "";
+    let subIntent = "";
+    let replies = [];
+
+    // 1. طوارئ — دايماً أول رد طلب مساعدة واضح وفوري
+    if (topIntent === "emergency") {
+      replies = isAr
+        ? [
+            "اتصل بالإسعاف حالاً!",
+            isFem ? "أنا صماء ومحتاجة مساعدة فورية!" : "أنا أصم ومحتاج مساعدة فورية!",
+            "فين أقرب مستشفى أو إسعاف؟",
+            "كلم أهلي على الرقم اللي في موبايلي"
+          ]
+        : [
+            "Call an ambulance now!",
+            "I am deaf and need urgent help!",
+            "Where is the nearest emergency help?",
+            "Please call my emergency contact"
+          ];
+      return { intent: "emergency", subIntent: "urgent", replies: replies, source: "local", isEmergency: true };
+    }
+
+    // 2. ألم وصحة (لا تشخيص أبداً — فقط وصف الإحساس أو المدة أو طلب التوضيح)
+    if (topIntent === "pain" || (topIntent === "time" && secondIntent === "pain")) {
+      topIntent = "pain";
+      subIntent = detectPainSubIntent(norm, scores.time > 0);
+      if (subIntent === "pain_duration") {
+        replies = isAr
+          ? [
+              "من النهارده الصبح",
+              "بقاله يومين تقريباً",
+              "من حوالي أسبوع وبيزيد شوية",
+              "تقصد من إمتى بدأ بالظبط؟"
+            ]
+          : [
+              "Since this morning",
+              "For about two days now",
+              "About a week, on and off",
+              "Do you mean when it first started?"
+            ];
+      } else if (subIntent === "pain_severity") {
+        replies = isAr
+          ? [
+              "شديد ومزعج جداً",
+              "متوسط بس مستمر",
+              "خفيف وبيزيد مع الحركة",
+              "تقصد أقيّمه من 1 لـ 10؟"
+            ]
+          : [
+              "Very strong right now",
+              "Moderate, mostly steady",
+              "Mild, worse when I move",
+              "Should I rate it from 1 to 10?"
+            ];
+      } else if (subIntent === "pain_medication") {
+        replies = isAr
+          ? [
+              "لأ، مش باخد أدوية حالياً",
+              "أيوه، هورّيك اسم الدوا على الموبايل",
+              "عندي حساسية من بعض الأدوية",
+              "ممكن تكتبلي مواعيد الدوا بوضوح؟"
+            ]
+          : [
+              "No, I'm not taking medication",
+              "Yes, I'll show you the name on my phone",
+              "I have an allergy to some medicines",
+              "Could you write the schedule clearly?"
+            ];
+      } else {
+        replies = isAr
+          ? [
+              "الألم في صدري",
+              "الألم في بطني",
+              "الألم في راسي",
+              isFem ? "مش عارفة أحدد، ممكن أشاورلك" : "مش عارف أحدد، ممكن أشاورلك"
+            ]
+          : [
+              "The pain is in my chest",
+              "The pain is in my stomach",
+              "The pain is in my head",
+              "Let me point to where it hurts"
+            ];
+      }
+      return { intent: "pain", subIntent: subIntent, replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 3. السعر والفلوس (يستخدم الرقم المستخرج فعلياً إن وجد)
+    if (topIntent === "price") {
+      const priceVal = entities.priceText || entities.firstNumber;
+      const isPayment = /(كاش|فيزا|كارت|ادفع|هتدفع|هتدفعي|الدفع|cash|card|credit|visa|pay by)/.test(norm);
+      if (isPayment && !priceVal) {
+        subIntent = "price_payment";
+        replies = isAr
+          ? [
+              "هدفع بالفيزا لو سمحت",
+              "هدفع كاش",
+              "كام الإجمالي بالظبط؟",
+              "محتاج إيصال لو سمحت"
+            ]
+          : [
+              "I'll pay by card, please",
+              "I'll pay in cash",
+              "What is the exact total?",
+              "Could I get a receipt?"
+            ];
+      } else if (priceVal) {
+        subIntent = "price_with_number";
+        replies = isAr
+          ? [
+              priceVal + " غالي شوية، في خصم؟",
+              "تمام، هاخده بـ " + priceVal,
+              "ممكن أدفع " + priceVal + " بالفيزا؟",
+              "ده شامل كل حاجة ولا في إضافات؟"
+            ]
+          : [
+              priceVal + " is a bit high — any discount?",
+              "Okay, I'll take it for " + priceVal,
+              "Can I pay " + priceVal + " by card?",
+              "Does " + priceVal + " include everything?"
+            ];
+      } else {
+        subIntent = "price_ask";
+        replies = isAr
+          ? [
+              "ممكن تكتبلي السعر على الموبايل؟",
+              "غالي عليا شوية، في خصم؟",
+              "تمام، هاخده",
+              "ينفع أدفع بالفيزا؟"
+            ]
+          : [
+              "Could you write the price down?",
+              "Too expensive — is there a discount?",
+              "Okay, I'll take it",
+              "Can I pay by card?"
+            ];
+      }
+      return { intent: "price", subIntent: subIntent, replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 4. دمج سؤالين معاً (الاسم + التليفون / العنوان + التليفون / الاسم + العنوان)
+    if (
+      (topIntent === "name" && secondIntent === "phone") ||
+      (topIntent === "phone" && secondIntent === "name")
+    ) {
+      replies = isAr
+        ? [
+            "هكتبلك اسمي ورقم تليفوني هنا",
+            "ابعتلي رسالة، مش بقدر أرد مكالمات",
+            "لحظة هطلعلك البطاقة",
+            "عايز الاسم رباعي ورقم الواتساب؟"
+          ]
+        : [
+            "I'll write my name and phone number",
+            "Please text me — I can't take voice calls",
+            "One moment, here is my ID",
+            "Do you need my full name too?"
+          ];
+      return { intent: topIntent, subIntent: "compound_identity", replies: replies, source: "local", isEmergency: false };
+    }
+
+    if (
+      (topIntent === "address" && secondIntent === "phone") ||
+      (topIntent === "phone" && secondIntent === "address")
+    ) {
+      replies = isAr
+        ? [
+            "هكتبلك العنوان ورقم التليفون دلوقتي",
+            "ابعتلي رسالة على الواتساب أفضل",
+            "هبعتلك اللوكيشن على الخريطة",
+            "محتاج تفاصيل الدور والشقة كمان؟"
+          ]
+        : [
+            "I'll write my address and phone number",
+            "Please text me instead of calling",
+            "I can share my map location",
+            "Do you need the apartment number too?"
+          ];
+      return { intent: topIntent, subIntent: "compound_contact", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 5. الاسم / الهوية
+    if (topIntent === "name") {
+      replies = isAr
+        ? [
+            "هكتبلك اسمي دلوقتي",
+            "لحظة هورّيك البطاقة الشخصية",
+            "عايز الاسم رباعي ولا الثنائي يكفي؟",
+            "ممكن تكتبلي المطلوب هنا؟"
+          ]
+        : [
+            "I'll write my name now",
+            "One moment, here is my ID",
+            "Do you need my full legal name?",
+            "Could you write down what else you need?"
+          ];
+      return { intent: "name", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 6. العنوان / المكان
+    if (topIntent === "address") {
+      replies = isAr
+        ? [
+            "هكتبلك العنوان على الموبايل",
+            "هبعتلك اللوكيشن على الخريطة",
+            "ده قريب من هنا ولا بعيد؟",
+            "ممكن تكتبلي اسم الشارع أو المحطة؟"
+          ]
+        : [
+            "I'll write the address on my phone",
+            "I can show it on the map",
+            "Is it close to here?",
+            "Could you write the street or landmark?"
+          ];
+      return { intent: "address", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 7. رقم التليفون
+    if (topIntent === "phone") {
+      replies = isAr
+        ? [
+            "هكتبلك رقم تليفوني دلوقتي",
+            "ابعتلي رسالة واتساب، مش بقدر أرد صوت",
+            "عايز رقم حد من أهلي للتواصل؟",
+            "ده رقمك عشان أسجله عندي؟"
+          ]
+        : [
+            "I'll write my phone number now",
+            "Please text me — I can't take voice calls",
+            "Do you want a family contact number too?",
+            "Should I save your number?"
+          ];
+      return { intent: "phone", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 8. الوقت والمواعيد (يستخدم الوقت أو الرقم المستخرج)
+    if (topIntent === "time") {
+      const timeVal = entities.timeText || entities.firstNumber;
+      if (timeVal) {
+        replies = isAr
+          ? [
+              "تمام، مناسب معايا " + timeVal,
+              "ممكن نأجلها شوية عن " + timeVal + "؟",
+              "هستنى قد إيه تقريباً؟",
+              "ممكن تكتبلي المعاد عشان ما أنساش؟"
+            ]
+          : [
+              "Okay, " + timeVal + " works for me",
+              "Could we make it a bit later than " + timeVal + "?",
+              "How long is the wait?",
+              "Could you write the exact time down?"
+            ];
+      } else {
+        replies = isAr
+          ? [
+              "تمام، مناسب معايا",
+              "الساعة كام بالظبط لو سمحت؟",
+              "هستنى قد إيه تقريباً؟",
+              "ينفع نحدد معاد تاني؟"
+            ]
+          : [
+              "That time works for me",
+              "What exact time, please?",
+              "How long will the wait be?",
+              "Can we pick another time?"
+            ];
+      }
+      return { intent: "time", subIntent: timeVal ? "time_specific" : "time_general", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 9. الكمية والمقاس واللون (يستخدم الرقم المستخرج)
+    if (topIntent === "quantity") {
+      const qtyVal = entities.qtyText || entities.firstNumber;
+      replies = isAr
+        ? [
+            qtyVal ? "تمام، عايز " + qtyVal + " لو سمحت" : isFem ? "عايزة واحد بس لو سمحت" : "عايز واحد بس لو سمحت",
+            "عندك مقاس أكبر أو أصغر؟",
+            "عندك لون تاني من ده؟",
+            "بكام الواحد لو سمحت؟"
+          ]
+        : [
+            qtyVal ? "Yes, " + qtyVal + ", please" : "Just one, please",
+            "Do you have a bigger or smaller size?",
+            "Do you have another color?",
+            "How much is each one?"
+          ];
+      return { intent: "quantity", subIntent: qtyVal ? "qty_specific" : "qty_general", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 10. التحية
+    if (topIntent === "greeting") {
+      replies = isAr
+        ? [
+            "أهلاً بحضرتك!",
+            isFem ? "الحمد لله كويسة، شكراً" : "الحمد لله كويس، شكراً",
+            isFem ? "أنا صماء، ممكن نتواصل بالكتابة؟" : "أنا أصم، ممكن نتواصل بالكتابة؟",
+            isFem ? "محتاجة مساعدتك لو سمحت" : "محتاج مساعدتك لو سمحت"
+          ]
+        : [
+            "Hello! Nice to meet you",
+            "I'm doing well, thank you",
+            "I'm deaf — could we text or speak slowly?",
+            "Could you help me, please?"
+          ];
+      return { intent: "greeting", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 11. الشكر والوداع
+    if (topIntent === "thanks") {
+      replies = isAr
+        ? [
+            "العفو، تحت أمرك!",
+            "شكراً جداً لمساعدتك",
+            "يومك سعيد، مع السلامة",
+            "هل في أي حاجة تانية مطلوبة؟"
+          ]
+        : [
+            "You're welcome!",
+            "Thank you so much for your help",
+            "Have a great day!",
+            "Is there anything else I need?"
+          ];
+      return { intent: "thanks", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 12. أسئلة نعم أو لا
+    if (topIntent === "yesno") {
+      replies = isAr
+        ? [
+            "أيوه",
+            "لأ",
+            isFem ? "مش متأكدة" : "مش متأكد",
+            "ممكن توضّح أكتر لو سمحت؟"
+          ]
+        : [
+            "Yes",
+            "No",
+            "I'm not sure",
+            "Could you clarify a bit?"
+          ];
+      return { intent: "yesno", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 13. كلام غير واضح / ناقص -> يضع أسئلة توضيحية واضحة
+    if (topIntent === "unclear") {
+      replies = isAr
+        ? [
+            "ممكن تعيد الكلام بهدوء؟",
+            "تقصد إيه بالظبط؟",
+            "اكتبها لي هنا لو سمحت",
+            "لحظة، الكلام ما كانش واضح"
+          ]
+        : [
+            "Could you repeat that slowly?",
+            "What do you mean exactly?",
+            "Please write it down for me",
+            "Sorry, that wasn't clear"
+          ];
+      return { intent: "unclear", subIntent: "", replies: replies, source: "local", isEmergency: false };
+    }
+
+    // 14. عام (يتضمن دايماً سؤال توضيحي)
+    replies = isAr
+      ? [
+          "تمام، فهمت",
+          "ممكن توضّح أكتر؟",
+          "اكتبها لي لو سمحت",
+          "شكراً لحضرتك"
+        ]
+      : [
+          "Okay, I understand",
+          "Could you explain a bit more?",
+          "Please write it down",
+          "Thank you"
+        ];
+    return { intent: "general", subIntent: "", replies: replies, source: "local", isEmergency: false };
+  }
+
+  function setSmartRepliesStatus(mode) {
+    if (!smartRepliesStatusEl) {
+      return;
+    }
+    smartRepliesStatusEl.classList.remove("is-loading", "is-ai");
+    if (mode === "loading") {
+      smartRepliesStatusEl.textContent = t().smartRepliesLoading;
+      smartRepliesStatusEl.classList.add("is-loading");
+      smartRepliesStatusEl.hidden = false;
+    } else if (mode === "ai") {
+      smartRepliesStatusEl.textContent = t().smartRepliesAiBadge;
+      smartRepliesStatusEl.classList.add("is-ai");
+      smartRepliesStatusEl.hidden = false;
+    } else {
+      smartRepliesStatusEl.textContent = "";
+      smartRepliesStatusEl.hidden = true;
+    }
+  }
+
+  function cancelPendingSmartReplyRequest() {
+    smartReplyRequestId += 1;
+    if (smartReplyAbortCtrl) {
+      try {
+        smartReplyAbortCtrl.abort();
+      } catch (_err) {
+        // تجاهل
+      }
+      smartReplyAbortCtrl = null;
+    }
+    setSmartRepliesStatus("none");
   }
 
   function hideSmartReplies() {
+    clearTimeout(interimSmartTimer);
+    interimSmartTimer = null;
+    cancelPendingSmartReplyRequest();
     smartRepliesEl.hidden = true;
+    smartRepliesEl.removeAttribute("data-intent");
+    smartRepliesEl.removeAttribute("data-source");
     smartRepliesGrid.innerHTML = "";
     panelListen.classList.remove("has-smart-replies");
   }
 
-  function updateSmartReplies() {
-    if (finalLines.length === 0) {
+  function renderSmartReplyResult(plan, isAi) {
+    if (!plan || !Array.isArray(plan.replies) || plan.replies.length === 0) {
       hideSmartReplies();
       return;
     }
-    const latestSentence = finalLines[finalLines.length - 1];
-    const intent = detectSmartReplyIntent(latestSentence);
-    if (!intent) {
-      hideSmartReplies();
-      return;
-    }
-
-    const replies = getSmartRepliesForIntent(intent);
     smartRepliesGrid.innerHTML = "";
-    smartRepliesEl.setAttribute("data-intent", intent);
+    smartRepliesEl.setAttribute("data-intent", plan.intent || "general");
+    smartRepliesEl.setAttribute("data-source", isAi ? "gemini" : "local");
 
-    replies.forEach(function (replyText) {
+    plan.replies.slice(0, 4).forEach(function (replyText, idx) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "smart-reply-btn";
+      btn.className = "smart-reply-btn" + (plan.isEmergency && idx === 0 ? " is-emergency" : "");
       btn.setAttribute("dir", "auto");
       btn.textContent = replyText;
       btn.addEventListener("click", function () {
+        pushConversationTurn("user", replyText, plan.intent || "general", "");
         switchTab("speak");
         speakInput.value = replyText;
         speakText(replyText);
@@ -1077,6 +1733,134 @@
 
     smartRepliesEl.hidden = false;
     panelListen.classList.add("has-smart-replies");
+    setSmartRepliesStatus(isAi ? "ai" : "none");
+  }
+
+  async function requestProxySmartReplies(sentence, localPlan) {
+    if (!sentence || !navigator.onLine || proxyNotConfigured || Date.now() < proxyCooldownUntil) {
+      return;
+    }
+
+    cancelPendingSmartReplyRequest();
+    const myRequestId = smartReplyRequestId;
+    const reqLang = currentLang;
+    const reqGender = arGender;
+
+    // إرسال الكلام المسموع وآخر 6 أدوار فقط — ممنوع إرسال الجمل المحفوظة أو أي بيانات شخصية
+    const safeHistory = conversationTurns.slice(-CONVERSATION_MEMORY_LIMIT).map(function (turn) {
+      return { role: turn.role, text: turn.text };
+    });
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    smartReplyAbortCtrl = controller;
+    let timeoutId = null;
+    if (controller) {
+      timeoutId = setTimeout(function () {
+        try {
+          controller.abort();
+        } catch (_err) {
+          // تجاهل
+        }
+      }, SMART_REPLIES_TIMEOUT_MS);
+    }
+
+    setSmartRepliesStatus("loading");
+
+    try {
+      const response = await fetch(SMART_REPLIES_PROXY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: sentence.slice(0, 400),
+          lang: reqLang,
+          gender: reqGender,
+          history: safeHistory
+        }),
+        signal: controller ? controller.signal : undefined
+      });
+
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      if (myRequestId !== smartReplyRequestId || reqLang !== currentLang || finalLines.length === 0) {
+        return;
+      }
+
+      if (response.status === 429) {
+        proxyCooldownUntil = Date.now() + 60000;
+        setSmartRepliesStatus("none");
+        return;
+      }
+
+      if (!response.ok) {
+        setSmartRepliesStatus("none");
+        return;
+      }
+
+      const data = await response.json();
+      if (myRequestId !== smartReplyRequestId || reqLang !== currentLang || finalLines.length === 0) {
+        return;
+      }
+
+      if (data && data.reason === "not_configured") {
+        proxyNotConfigured = true;
+        setSmartRepliesStatus("none");
+        return;
+      }
+
+      if (
+        data &&
+        data.ok === true &&
+        Array.isArray(data.replies) &&
+        data.replies.length === 4 &&
+        data.replies.every(function (item) {
+          return typeof item === "string" && item.trim().length > 0 && item.trim().length <= 80;
+        })
+      ) {
+        const cleanedReplies = data.replies.map(function (item) {
+          return item.trim();
+        });
+        renderSmartReplyResult(
+          {
+            intent: typeof data.intent === "string" && data.intent ? data.intent : localPlan.intent,
+            subIntent: localPlan.subIntent,
+            replies: cleanedReplies,
+            source: "gemini",
+            isEmergency: localPlan.isEmergency || data.intent === "emergency"
+          },
+          true
+        );
+      } else {
+        setSmartRepliesStatus("none");
+      }
+    } catch (_err) {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      if (myRequestId === smartReplyRequestId) {
+        setSmartRepliesStatus("none");
+      }
+    } finally {
+      if (smartReplyAbortCtrl === controller) {
+        smartReplyAbortCtrl = null;
+      }
+    }
+  }
+
+  function updateSmartReplies() {
+    if (finalLines.length === 0) {
+      if (lastInterimText && lastInterimText.length >= 4) {
+        const interimPlan = buildLocalSmartReplies(lastInterimText, currentLang, arGender, conversationTurns);
+        renderSmartReplyResult(interimPlan, false);
+        return;
+      }
+      hideSmartReplies();
+      return;
+    }
+    const latestSentence = finalLines[finalLines.length - 1];
+    const priorTurns = conversationTurns.length > 0 ? conversationTurns.slice(0, -1) : [];
+    const localPlan = buildLocalSmartReplies(latestSentence, currentLang, arGender, priorTurns);
+    renderSmartReplyResult(localPlan, false);
   }
 
   function setInterimText(text) {
@@ -1085,6 +1869,17 @@
     interimCaptionEl.textContent = cleanText;
     syncCaptionsEmptyState();
     scrollCaptionsToBottom();
+
+    // تحديث الردود الذكية محلياً أثناء الكلام الحي حتى لا تتجمد على اقتراحات قديمة
+    clearTimeout(interimSmartTimer);
+    if (cleanText.length >= 4 && !isDemoRunning) {
+      interimSmartTimer = setTimeout(function () {
+        if (lastInterimText === cleanText) {
+          const livePlan = buildLocalSmartReplies(cleanText, currentLang, arGender, conversationTurns);
+          renderSmartReplyResult(livePlan, false);
+        }
+      }, 550);
+    }
   }
 
   function commitPendingInterim() {
@@ -1479,6 +2274,7 @@
     clearUndoBar.hidden = true;
     lastClearedLines = [];
     lastClearedInterim = "";
+    lastClearedTurns = [];
   }
 
   function restoreClearedCaptions() {
@@ -1486,12 +2282,26 @@
       hideClearUndoBar();
       return;
     }
+    const savedTurns = lastClearedTurns.slice();
     lastClearedLines.forEach(function (line) {
-      appendFinalLine(line);
+      const cleanText = line.trim();
+      if (!cleanText) {
+        return;
+      }
+      captionsEmpty.hidden = true;
+      finalLines.push(cleanText);
+      const lineEl = document.createElement("p");
+      lineEl.className = "caption-final";
+      lineEl.setAttribute("dir", "auto");
+      lineEl.textContent = cleanText;
+      finalCaptionsEl.appendChild(lineEl);
     });
+    conversationTurns = savedTurns.slice(-CONVERSATION_MEMORY_LIMIT);
     if (lastClearedInterim) {
       setInterimText(lastClearedInterim);
     }
+    scrollCaptionsToBottom();
+    updateSmartReplies();
     hideClearUndoBar();
     showToast(t().toasts.restored);
   }
@@ -1518,9 +2328,11 @@
   btnClearConfirm.addEventListener("click", function () {
     lastClearedLines = finalLines.slice();
     lastClearedInterim = interimCaptionEl.textContent.trim();
+    lastClearedTurns = conversationTurns.slice();
     hideClearConfirmBar();
     stopDemo(true);
     finalLines = [];
+    conversationTurns = [];
     finalCaptionsEl.innerHTML = "";
     lastInterimText = "";
     interimCaptionEl.textContent = "";
@@ -2138,6 +2950,18 @@
       });
     });
   }
+
+  /* واجهة اختبار محلية للقراءة فقط لقياس دقة المحرك المحلي */
+  window.__sawtakSmartReplies = {
+    analyzeLocal: buildLocalSmartReplies,
+    getTurns: function () {
+      return conversationTurns.slice();
+    },
+    resetProxyState: function () {
+      proxyNotConfigured = false;
+      proxyCooldownUntil = 0;
+    }
+  };
 
   /* ================= 19. التشغيل المبدئي عند فتح الصفحة ================= */
   applyFontSize();

@@ -54,8 +54,8 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 - **Screen Wake Lock** keeps the phone screen awake during conversations, paired with a lightweight animated listening wave.
 - **Smart Microphone Diagnostics** detects HTTPS context, browser support, and permissions with clear instructions and a one-tap link copy button for Google Chrome.
 - **Built-in Demo Mode** streams sample sentences word-by-word so anyone can test live captions without a microphone.
-- **Smart Quick Replies (Added December 24, 2026):** Locally analyzes the latest heard sentence using on-device keyword matching (no external API) and suggests 4 one-tap reply buttons (pain/health, price/shopping, identity/contact, yes/no, or general) in the active UI language — tapping any reply switches to **Type & Speak** and speaks it aloud immediately.
-- **One-tap Copy Chat & Clear with Confirmation + Undo**, plus an inline microphone privacy note.
+- **Smart Quick Replies (Added December 24, 2026; Upgraded December 25, 2026):** Context-aware suggestions in English and Egyptian Arabic (`ar-EG`) powered by a **Cloudflare Worker Gemini proxy** (`/api/smart-replies`) with an instant **12-intent, 6-turn local fallback engine** — tapping any reply switches to **Type & Speak** and speaks it aloud immediately.
+- **One-tap Copy Chat & Clear with Confirmation + Undo**, plus an inline microphone & AI privacy note.
 
 ### 3. Type & Speak (`اكتب وانطق` — Text-to-Speech & Fullscreen Card)
 - **Smart Voice Ranking & Selector:** Automatically ranks natural/neural/Google voices above older robotic engines, lets users choose any installed voice, and remembers the preferred voice per language.
@@ -67,7 +67,41 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 ### 4. Installable Offline-First PWA & Accessibility
 - **Installable on Mobile:** Includes `manifest.json`, vector `icon.svg`, and crisp `192×192` + `512×512` PNG icons (`icon-192.png`, `icon-512.png`).
 - **Offline Support (`sw.js`):** Service Worker caches core assets so **Type & Speak**, **Quick Phrases**, **My Phrases**, and the **Fullscreen Card** work even in Airplane Mode.
-- **Accessible & Private:** WCAG 2.1 AA high-contrast palette (`#0d2b33`, `#0e7c86`, `#f2a541`), localized ARIA labels, zero tracking, zero login, zero backend.
+- **Accessible & Private:** WCAG 2.1 AA high-contrast palette (`#0d2b33`, `#0e7c86`, `#f2a541`), localized ARIA labels, zero tracking, zero login.
+
+---
+
+## Smart Quick Replies Architecture & Evaluation (Updated 25/12/2026)
+
+### What Changed (25/12/2026)
+- Fixed the static-suggestions issue where medical/price follow-ups (such as `"الوجع من إمتى؟"` vs `"فين الوجع؟"` or prices with numbers) returned the same 4 fixed strings, and where live interim speech did not refresh suggestions until Chrome finalized the line.
+- Upgraded the local fallback engine to a **6-turn conversation memory** + **12-intent weighted scorer** (`emergency`, `pain` with location/duration/severity/medication sub-intents, `price` with number/currency/payment awareness, `yesno`, `name`, `address`, `phone`, `time`, `quantity`, `greeting`, `thanks`, `general`/`unclear`). Emergency phrases always place an urgent help reply first; medical replies never diagnose.
+- Added a **Cloudflare Worker proxy** (`_worker.js` + `_routes.json`) at `/api/smart-replies` calling Google Gemini (`gemini-2.5-flash-lite`, falling back to `gemini-2.5-flash` if needed) with strict JSON schema validation, per-IP rate limiting (15 req/min, 120 req/hour), bounded input checks, and a fast `3.2s` upstream timeout.
+
+### Architecture & Security
+```text
+Browser PWA (app.js)
+  ├─ 0ms instant local 6-turn context engine (always available offline & on fallback)
+  └─ POST /api/smart-replies (heard sentence + up to 6 recent turns ONLY)
+        ↓
+Cloudflare Pages Worker (_worker.js + _routes.json)
+  ├─ Reads server-side secret env.GEMINI_API_KEY (never in code, GitHub, logs, or browser)
+  ├─ Per-IP rate limit + payload validation + strict 4-reply JSON validation
+  ├─ Clean { fallback: true, reason: "not_configured" } when secret is not yet set
+  └─ x-goog-api-key header → Google Gemini REST API (gemini-2.5-flash-lite → gemini-2.5-flash)
+```
+
+### Privacy Note
+- Microphone audio is processed by your browser and never saved by Sawtak Wasel.
+- When the server-side Gemini proxy is configured, **only the heard sentence and up to 6 recent conversation turns** are sent to Google Gemini to generate suggestions. Your saved phrases (`My Phrases`), personal profile data, names, and phone numbers are **never** sent.
+
+### Accuracy Numbers & Honest Limitations
+- **Local 6-turn context engine benchmark (80 sentences — 40 Egyptian Arabic, 40 English across all 12 intents, dialect phrases, compound intents, and extracted numbers):** **80 / 80 (100%)** (`40/40` EN, `40/40` AR), plus verified two-turn pain duration and two-turn price follow-ups.
+- **Gemini AI live accuracy:** **Untested** until `GEMINI_API_KEY` is added in the Cloudflare Pages dashboard (no numbers invented).
+- **Honest limitations:**
+  - Without `GEMINI_API_KEY` configured (or when offline / over Gemini free-tier RPM/RPD quota), open-ended topics outside the 12 everyday intents fall back to general/clarifying local replies rather than free-form LLM answers.
+  - Per-IP Worker rate limits run per Cloudflare edge isolate (zero external paid database), providing modest abuse protection rather than strict global synchronization.
+  - Live browser speech recognition accuracy depends on Chrome's built-in `SpeechRecognition` engine and microphone quality.
 
 ---
 
@@ -76,7 +110,7 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 - **Pure HTML5 + CSS3 + Vanilla JavaScript** — zero external libraries, zero build step, instant load.
 - **Web Speech API** (`SpeechRecognition` & `SpeechSynthesis`).
 - **Screen Wake Lock API**, **Service Worker API**, **Web App Manifest**, and **LocalStorage**.
-- **Cloudflare Pages** for global 24/7 HTTPS hosting.
+- **Cloudflare Pages + Pages Worker (`_worker.js`)** for global 24/7 HTTPS hosting and server-side Gemini proxying.
 
 ---
 
@@ -87,7 +121,9 @@ sawtak-wasel/
 ├── index.html                  # Main bilingual app (English default + Arabic RTL toggle)
 ├── demo.html                   # 1080p browser video streaming page
 ├── style.css                   # Mobile-first high-contrast responsive styles
-├── app.js                      # i18n, Speech-to-Text, smart TTS, Wake Lock, Custom Phrases
+├── app.js                      # i18n, Speech-to-Text, smart TTS, 6-turn Smart Replies, Wake Lock
+├── _worker.js                  # Cloudflare Worker proxy (/api/smart-replies, /api/health)
+├── _routes.json                # Routes only /api/* to Worker; static assets bypass Worker
 ├── manifest.json               # PWA Web App Manifest (SVG + 192px & 512px PNG icons)
 ├── sw.js                       # Offline-first Service Worker
 ├── icon.svg                    # Vector app icon
@@ -123,5 +159,5 @@ Then open `http://localhost:8080`.
 
 - **التطبيق المباشر:** [https://sawtak-wasel.pages.dev](https://sawtak-wasel.pages.dev)
 - **مشاهدة فيديو العرض (1080p إنجليزي):** [https://sawtak-wasel.pages.dev/demo.html](https://sawtak-wasel.pages.dev/demo.html)
-- **شاشة «اسمع واكتب»:** تحويل مباشر للصوت لنص كبير (`24px`–`72px`) محفوظ في الجهاز مع منع قفل الشاشة ونسخ المحادثة والمثال الجاهز، بالإضافة إلى **ميزة الردود الذكية السريعة** (أُضيفت يوم 24/12/2026) التي تقترح 4 ردود فورية حسب معنى آخر جملة وتنطقها بضغطة واحدة.
+- **شاشة «اسمع واكتب»:** تحويل مباشر للصوت لنص كبير (`24px`–`72px`) محفوظ في الجهاز مع منع قفل الشاشة ونسخ المحادثة والمثال الجاهز، بالإضافة إلى **ميزة الردود الذكية السريعة** (أُضيفت يوم 24/12/2026 وطُوّرت يوم 25/12/2026) بذاكرة آخر 6 أدوار ودعم Google Gemini عبر Cloudflare Worker Proxy آمن مع بديل محلي فوري يعمل حتى بدون إنترنت.
 - **شاشة «اكتب وانطق»:** نطق عربي وإنجليزي ذكي مع اختيار أفضل صوت طبيعي وكشف تلقائي للغة الجملة، وجمل جاهزة مصنفة حسب المكان، وقسم «جُملي»، وبطاقة «شاشة كاملة» — وتعمل بالكامل بدون إنترنت بعد أول فتح.

@@ -450,12 +450,59 @@ body {
   gap: 6px;
 }
 
+.smart-replies-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .smart-replies-title {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 800;
   color: var(--accent);
   line-height: 1.2;
+}
+
+.smart-replies-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--panel-caption);
+  border: 1px solid var(--border-subtle);
+  line-height: 1.2;
+}
+
+.smart-replies-status.is-loading::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: smartDotPulse 0.9s ease-in-out infinite;
+}
+
+.smart-replies-status.is-ai {
+  color: var(--text-interim);
+  border-color: var(--primary);
+}
+
+@keyframes smartDotPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 .smart-replies-grid {
@@ -492,6 +539,17 @@ body {
 
 .smart-reply-btn:active {
   transform: scale(0.97);
+}
+
+.smart-reply-btn.is-emergency {
+  background: rgba(192, 57, 43, 0.32);
+  border-color: #ff7b6e;
+  color: #ffffff;
+}
+
+.smart-reply-btn.is-emergency:hover {
+  background: var(--danger);
+  border-color: #ffffff;
 }
 
 .smart-reply-btn:focus-visible {
@@ -747,11 +805,11 @@ body {
 
 .helper-note {
   margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.25;
+  font-size: 0.72rem;
+  line-height: 1.24;
   color: var(--text-muted);
   text-align: center;
-  max-width: 44ch;
+  max-width: 48ch;
 }
 
 .emergency-note {

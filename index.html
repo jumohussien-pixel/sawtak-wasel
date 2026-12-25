@@ -128,7 +128,7 @@
           <p id="interim-caption" class="caption-interim" dir="auto"></p>
         </div>
 
-        <!-- الردود الذكية السريعة المقترحة محلياً حسب آخر جملة اتسمعت -->
+        <!-- الردود الذكية السريعة المقترحة حسب آخر جملة وسياق المحادثة -->
         <div
           id="smart-replies"
           class="smart-replies"
@@ -137,7 +137,10 @@
           aria-live="polite"
           hidden
         >
-          <p id="smart-replies-title" class="smart-replies-title">Smart Quick Replies</p>
+          <div class="smart-replies-head">
+            <p id="smart-replies-title" class="smart-replies-title">Smart Quick Replies</p>
+            <span id="smart-replies-status" class="smart-replies-status" hidden></span>
+          </div>
           <div id="smart-replies-grid" class="smart-replies-grid"></div>
         </div>
 
@@ -210,7 +213,7 @@
           </button>
 
           <p id="mic-privacy-note" class="helper-note">
-            Mic runs in your browser — no audio is saved.
+            Mic audio isn't saved. Smart replies may send heard text to Google Gemini — never saved phrases or personal data.
           </p>
         </div>
       </section>

@@ -76,7 +76,7 @@ Click the thumbnail below to stream the full 1080p walkthrough directly in your 
 ### What Changed (25/12/2026)
 - Fixed the static-suggestions issue where medical/price follow-ups (such as `"الوجع من إمتى؟"` vs `"فين الوجع؟"` or prices with numbers) returned the same 4 fixed strings, and where live interim speech did not refresh suggestions until Chrome finalized the line.
 - Upgraded the local fallback engine to a **6-turn conversation memory** + **12-intent weighted scorer** (`emergency`, `pain` with location/duration/severity/medication sub-intents, `price` with number/currency/payment awareness, `yesno`, `name`, `address`, `phone`, `time`, `quantity`, `greeting`, `thanks`, `general`/`unclear`). Emergency phrases always place an urgent help reply first; medical replies never diagnose.
-- Added a **Cloudflare Worker proxy** (`_worker.js` + `_routes.json`) at `/api/smart-replies` calling Google Gemini (`gemini-2.5-flash-lite`, falling back to `gemini-2.5-flash` if needed) with strict JSON schema validation, per-IP rate limiting (15 req/min, 120 req/hour), bounded input checks, and a fast `3.2s` upstream timeout.
+- Added a **Cloudflare Worker proxy** (`_worker.js` + `_routes.json`) at `/api/smart-replies` calling Google Gemini (`gemini-3.5-flash-lite`, falling back to `gemini-3.1-flash-lite` if needed) with strict JSON schema validation, safe uppercase error-status diagnostics (never exposes the key or raw error body), per-IP rate limiting (15 req/min, 120 req/hour), bounded input checks, and a `6.5s` upstream timeout (`7s` client timeout).
 
 ### Architecture & Security
 ```text
@@ -88,7 +88,7 @@ Cloudflare Pages Worker (_worker.js + _routes.json)
   ├─ Reads server-side secret env.GEMINI_API_KEY (never in code, GitHub, logs, or browser)
   ├─ Per-IP rate limit + payload validation + strict 4-reply JSON validation
   ├─ Clean { fallback: true, reason: "not_configured" } when secret is not yet set
-  └─ x-goog-api-key header → Google Gemini REST API (gemini-2.5-flash-lite → gemini-2.5-flash)
+  └─ x-goog-api-key header → Google Gemini REST API (gemini-3.5-flash-lite → gemini-3.1-flash-lite)
 ```
 
 ### Privacy Note
@@ -97,7 +97,7 @@ Cloudflare Pages Worker (_worker.js + _routes.json)
 
 ### Accuracy Numbers & Honest Limitations
 - **Local 6-turn context engine benchmark (80 sentences — 40 Egyptian Arabic, 40 English across all 12 intents, dialect phrases, compound intents, and extracted numbers):** **80 / 80 (100%)** (`40/40` EN, `40/40` AR), plus verified two-turn pain duration and two-turn price follow-ups.
-- **Gemini AI live accuracy:** **Untested** until `GEMINI_API_KEY` is added in the Cloudflare Pages dashboard (no numbers invented).
+- **Gemini AI live smoke test (25/12/2026):** **4/4 live production requests succeeded** on `gemini-3.5-flash-lite` (`638–3292 ms` proxy time, `0` UI errors) across EN pain, EN price (`$45`), Egyptian AR price (`بكام دي؟`), and Egyptian AR pain duration (`الوجع ده من إمتى؟`); full 80-sentence Gemini benchmark not yet run. *(Note: `gemini-2.5-flash` / `gemini-2.5-flash-lite` returned `404 NOT_FOUND` for this key, so the proxy was upgraded to `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`.)*
 - **Honest limitations:**
   - Without `GEMINI_API_KEY` configured (or when offline / over Gemini free-tier RPM/RPD quota), open-ended topics outside the 12 everyday intents fall back to general/clarifying local replies rather than free-form LLM answers.
   - Per-IP Worker rate limits run per Cloudflare edge isolate (zero external paid database), providing modest abuse protection rather than strict global synchronization.

@@ -14,7 +14,7 @@
   const GENDER_STORAGE_KEY = "sawtak_wasel_ar_gender_v1";
   const VOICE_STORAGE_PREFIX = "sawtak_wasel_voice_v1_";
   const SMART_REPLIES_PROXY_URL = "/api/smart-replies";
-  const SMART_REPLIES_TIMEOUT_MS = 3500;
+  const SMART_REPLIES_TIMEOUT_MS = 7000;
   const CONVERSATION_MEMORY_LIMIT = 6;
 
   const I18N = {

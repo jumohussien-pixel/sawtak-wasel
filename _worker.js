@@ -5,13 +5,13 @@
  * - Privacy: forwards only the heard text and up to 6 recent turns; never logs user text.
  */
 
-const PRIMARY_MODEL = "gemini-2.5-flash-lite";
-const FALLBACK_MODEL = "gemini-2.5-flash";
+const PRIMARY_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MAX_BODY_BYTES = 4096;
 const MAX_TEXT_CHARS = 400;
 const MAX_HISTORY_TURNS = 6;
 const MAX_TURN_CHARS = 240;
-const UPSTREAM_TIMEOUT_MS = 3200;
+const UPSTREAM_TIMEOUT_MS = 6500;
 
 const RATE_WINDOW_MIN_MS = 60 * 1000;
 const RATE_LIMIT_PER_MIN = 15;
@@ -213,13 +213,14 @@ function buildGeminiPrompt(input) {
 
   const systemInstruction = [
     "You assist a deaf, hard-of-hearing, or non-speaking person communicating live with someone nearby (hospital, shop, transit, workplace, street, or emergency).",
-    "Return STRICT JSON matching the schema with an intent label and an array of EXACTLY 4 short, ready-to-speak reply strings in this exact order:",
+    "Return STRICT JSON matching the schema with an intent label (one of: emergency, pain, price, yesno, name, address, phone, time, quantity, greeting, thanks, unclear, general) and an array of EXACTLY 4 short, ready-to-speak reply strings in this exact order:",
     "1) One very short direct reply (2-5 words).",
     "2) One helpful detailed reply (4-10 words, reusing any exact price/number/time heard when relevant).",
     "3) One brief clarifying question.",
     "4) One natural alternative reply.",
     genderRule,
     "Rules:",
+    "- Write replies spoken BY the user BACK TO the person who spoke — never echo or repeat their question verbatim.",
     "- Keep every reply under 65 characters, practical, polite, and easy to tap and speak aloud.",
     "- If the heard text mentions an emergency or danger, reply #1 MUST be an urgent request for help (e.g. call an ambulance / urgent help).",
     "- If medical/health, NEVER diagnose, guess diseases, or recommend treatments/medications; only help the user describe their own feeling, duration, or ask the doctor.",
@@ -333,8 +334,7 @@ async function callGeminiModel(apiKey, model, promptParts, fetchImpl) {
       }
     ],
     generationConfig: {
-      temperature: 0.35,
-      maxOutputTokens: 256,
+      maxOutputTokens: 512,
       responseMimeType: "application/json",
       responseSchema: {
         type: "OBJECT",
@@ -363,7 +363,38 @@ async function callGeminiModel(apiKey, model, promptParts, fetchImpl) {
     clearTimeout(timer);
 
     if (!res.ok) {
-      return { ok: false, status: res.status, reason: res.status === 429 ? "quota_exceeded" : "upstream_error" };
+      let upstreamError = "";
+      let upstreamCode = "";
+      try {
+        const errData = await res.json();
+        const rawStatus =
+          errData && errData.error && typeof errData.error.status === "string"
+            ? errData.error.status.trim()
+            : "";
+        if (/^[A-Z0-9_]{1,64}$/.test(rawStatus)) {
+          upstreamError = rawStatus;
+        }
+        if (errData && errData.error && Array.isArray(errData.error.details)) {
+          for (const detail of errData.error.details) {
+            const rawReason =
+              detail && typeof detail.reason === "string" ? detail.reason.trim() : "";
+            if (/^[A-Z0-9_]{1,64}$/.test(rawReason)) {
+              upstreamCode = rawReason;
+              break;
+            }
+          }
+        }
+      } catch (_parseErr) {
+        // Ignore non-JSON error bodies; never log or return raw upstream text
+      }
+      return {
+        ok: false,
+        status: res.status,
+        reason: res.status === 429 ? "quota_exceeded" : "upstream_error",
+        upstreamError,
+        upstreamCode,
+        model
+      };
     }
 
     const data = await res.json();
@@ -460,10 +491,17 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
   }
 
   let lastReason = "upstream_error";
+  let lastUpstream = null;
   for (const model of modelsToTry) {
     const result = await callGeminiModel(apiKey, model, promptParts, activeFetch);
     if (!result.ok) {
       lastReason = result.reason;
+      lastUpstream = {
+        status: typeof result.status === "number" ? result.status : null,
+        error: result.upstreamError || null,
+        code: result.upstreamCode || null,
+        model
+      };
       // Retry fallback model only when model is unavailable (404/400), never waste quota on 429/timeout
       if (result.status === 404 || result.status === 400) {
         continue;
@@ -501,16 +539,38 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
     break;
   }
 
+  const fallbackPayload = {
+    ok: false,
+    configured: true,
+    fallback: true,
+    reason: lastReason
+  };
+  if (lastUpstream && lastUpstream.status) {
+    fallbackPayload.upstreamStatus = lastUpstream.status;
+    if (lastUpstream.error) {
+      fallbackPayload.upstreamError = lastUpstream.error;
+    }
+    if (lastUpstream.code) {
+      fallbackPayload.upstreamCode = lastUpstream.code;
+    }
+    if (lastUpstream.model) {
+      fallbackPayload.upstreamModel = lastUpstream.model;
+    }
+  }
   console.error(
     JSON.stringify({
       event: "smart_replies",
       status: "fallback",
       reason: lastReason,
+      upstreamStatus: fallbackPayload.upstreamStatus || null,
+      upstreamError: fallbackPayload.upstreamError || null,
+      upstreamCode: fallbackPayload.upstreamCode || null,
+      upstreamModel: fallbackPayload.upstreamModel || null,
       lang: clean.lang,
       ms: Date.now() - startedAt
     })
   );
-  return jsonResponse(request, { ok: false, configured: true, fallback: true, reason: lastReason }, 200);
+  return jsonResponse(request, fallbackPayload, 200);
 }
 
 export default {

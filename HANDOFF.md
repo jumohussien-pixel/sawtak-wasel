@@ -1,29 +1,30 @@
 # Handoff — Sawtak Wasel («صوتك واصل»)
 
 ## Goal
-Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Current task (`v13`, Stage 4, Dec 25, 2026) personalized the app on-device (My Card with fullscreen + Speak Aloud, frequent-phrases-first ranking + Reset Order, Everyday category + personal phrases under every place + Manage reorder/hide/restore, and hardened offline caching with honest bilingual offline notes) without breaking Stage 2 or Stage 3 and with zero vibration/flash alerts and zero personal data sent to any server.
+Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` toggle) for deaf, hard-of-hearing, and non-speaking communication anywhere. Final Stage 5 (`v14`, Dec 25, 2026) completed full senior code review & polish, comprehensive automated UI + Worker security tests, 80-sentence local + 20-sentence live Gemini + 30-sentence correction benchmarks, dedicated judge evidence page (`evidence.html`), upgraded `README.md` with AI disclosure, and new 2:07 1080p real-screen demo video (`sawtak-wasel-demo-v13.mp4`).
 
 ## Decisions
-- **My Card (`sawtak_wasel_my_card_v1`):** Device-only profile (name, blood type, allergies, medical notes, close contact name & phone) in `Type & Speak` (`#my-card-bar`, `#card-editor-overlay`, `#card-fullscreen-overlay`). Fullscreen view supports EN/AR RTL, `<bdi>` summary isolation, one-tap Speak Card Aloud, and inline confirmed delete. Never sent to `/api/smart-replies` or Gemini.
-- **Frequent Phrases First (`sawtak_wasel_phrase_usage_v1`):** Tracks tap counts on device across presets and personal phrases, sorts most-used first with `×N` badge, persists across reload, and resets via `#btn-reset-phrase-order`.
-- **Personal Place Phrases + Everyday + Manage Mode:** Added `everyday` (`Everyday` / `يومي`) EN + AR masculine/feminine presets; enabled adding personal phrases under every place (`sawtak_wasel_place_phrases_v1`); added **Manage** mode (`↑`/`↓` reorder in `sawtak_wasel_phrase_order_v1`, `Hide` preset in `sawtak_wasel_hidden_presets_v1`, `Restore Hidden (N)`, confirmed delete for personal phrases).
-- **Offline Readiness (`sw.js` `sawtak-wasel-v13`):** Caches `./` + `./index.html` + core assets; added live `#offline-banner` (`online`/`offline` listeners) and permanent `#offline-info-note` stating honestly what works offline (Quick Phrases, My Card, Settings, local Smart Replies) vs. needs internet (live speech-to-text, Gemini AI).
-- **Hard Limits & Verification:** Verified 0 vibration/flash code, 0 personal data leaks in intercepted `/api/smart-replies` payload, true SW offline reload (`onLine: false`), `micBottom: 591px` on `360×740`, `0` console/page errors, and 20 mobile screenshots (`360×740` & `390×844`, EN & AR).
+- **Senior Code Review & Polish Fixes:** Fixed `.speak-display` 931px top-line flexbox clipping bug (`align-items: flex-start` + `margin: auto 0`); increased `.captions-panel` height & tightened mobile header/mic dock so full 2-line 40px captions never clip while `#btn-mic` (`669px`) and `#mic-privacy-note` (`725px`) stay above the `740px` fold on `360×740`; replaced generic Sample Demo sentences with clinic/shop price turns; added Tab Focus Trap on `#card-editor-overlay`; cleared stale `"Speaking..."` toast on `stopSpeakingVoice()`; fixed `"emergency contact"`/`"رقم طوارئ"` & `"bag?"`/`"كيس؟"` local intent false positives; added `:focus-visible` on Manage buttons & case-insensitive `My Phrases` dedup; removed dead code.
+- **Worker Security & Reliability (`_worker.js`):** Added `403 forbidden_origin` check before spending Gemini quota, `415 unsupported_media_type` JSON check, `405` method guard on `/api/health`, `32 KB` bounded upstream response reads, `500/502/503` failover to `gemini-3.1-flash-lite`, and explicit prompt rule forbidding invented personal details.
+- **Verified Benchmarks (25/12/2026):** `12/12` UI/offline E2E + `8/8` Worker security (`20/20`); `80/80 (100%)` local Smart Quick Replies (`0.024 ms` avg, `2/2` multi-turn); `17/20 (85%)` live Gemini (`1,933 ms` mean, `1,742 ms` median, `0` timeouts) + `3/20` transient upstream errors saved by local fallback; `20/20` Stage 3 corrections fixed (`10/10` controls untouched, `0` wrong changes); `0` vibration/flash alerts; `0` personal data leaks.
+- **Evidence & Demo Video:** Added `evidence.html` (EN + Arabic RTL summary + inline SVG architecture diagram + honest limitations), upgraded `README.md` & `demo.html`, and produced `sawtak-wasel-demo-v13.mp4` (`126.74s` / `2:07`, `4,960,861 bytes` / `4.73 MB`, `1920×1080` H.264/AAC) + `sawtak-wasel-demo-v13-en.srt`.
 
 ## Modified Files
-- `index.html` — added `#offline-banner`, `#my-card-bar`, `#card-editor-overlay`, `#card-fullscreen-overlay`, `everyday` tab, Manage/Reset/Restore buttons, and `#offline-info-note`.
-- `style.css` — added My Card bar/modal/fullscreen styles, frequent-usage badge, Manage mode stacked mobile rows, offline banner/note, and top toast clearance on fullscreen overlays.
-- `app.js` — implemented My Card CRUD/fullscreen/TTS, usage frequency sorting + Reset Order, per-place personal phrases + `everyday` presets + Manage reorder/hide/restore, and online/offline banner sync.
-- `sw.js` — bumped cache to `sawtak-wasel-v13`, added `./index.html` to `CORE_ASSETS`, and hardened navigation fallback.
-- `README.md` — documented Stage 4 features, offline honesty, and privacy verification dated 25/12/2026.
-- `HANDOFF.md` — updated to `v13`.
+- `index.html` — wrapped `.mic-row`/`.mic-meta` for compact mobile Smart Replies dock; aligned `#custom-phrase-input` placeholder.
+- `style.css` — fixed `.speak-display` top clipping, expanded `.captions-panel` under Smart Replies with `1.2` line-height, compact mobile pills/tabs, horizontal `.mic-row` dock, `:focus-visible` on Manage buttons, and larger touch targets.
+- `app.js` — fixed `"emergency contact"`/`"رقم طوارئ"` and `"bag?"`/`"كيس؟"` intent scoring, upgraded Sample Demo sentences, added `#card-editor-overlay` Focus Trap, cleared speaking toast on stop, case-insensitive `My Phrases` dedup, monotonic place-phrase IDs, Undo proxy refresh, dead code cleanup.
+- `_worker.js` — added `403` origin guard, `415` JSON check, `/api/health` method guard, `32KB` bounded upstream reads, `5xx` model failover, anti-fake-PII prompt guard.
+- `sw.js` — bumped cache to `sawtak-wasel-v14` and precached `./evidence.html`.
+- `evidence.html` — new judge/reviewer engineering evidence & benchmarks page (EN + Arabic RTL summary).
+- `demo.html`, `docs/video-thumbnail.png`, `sawtak-wasel-demo-v13.mp4`, `sawtak-wasel-demo-v13-en.srt` — new 2:07 1080p live-screen walkthrough video & streaming player.
+- `README.md`, `HANDOFF.md` — full competition-ready documentation dated `25/12/2026`.
 
 ## Latest Commit / Version
-- App version: `v13` (`sw.js` cache `sawtak-wasel-v13`), ready to commit/push to `origin/main` and deploy to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (`/api/health` `configured: true`).
+- App version: `v14` (`sw.js` cache `sawtak-wasel-v14`), ready to commit/push to `origin/main` and deploy to Cloudflare Pages Production `https://sawtak-wasel.pages.dev` (plus `/evidence.html`, `/demo.html`, `/api/health`).
 
 ## Risks
-- Built-in `chrome_devtools` MCP lacks `DevToolsActivePort`; headless Chrome CDP verified all Stage 4 flows (including true Service Worker offline reload) on `360×740` and `390×844`.
+- Physical phone microphone acoustic testing and external real-user studies have not been run yet (explicitly documented as honest limitations in `evidence.html` and `README.md`).
 - `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Deploy `v13` to GitHub and Cloudflare Pages Production, verify live `https://sawtak-wasel.pages.dev` and `/api/health`, post Pachat update, and await the user's next direction.
+Run final secret/policy preflight scan, commit & push `v14` + `sawtak-wasel-demo-v13.mp4` to GitHub, deploy `v14` to Cloudflare Pages Production via Direct Upload, verify live endpoints (`/`, `/evidence.html`, `/demo.html`, `/api/health`, live Gemini prompt fix), and post Pachat update.

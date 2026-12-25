@@ -8,6 +8,7 @@
 const PRIMARY_MODEL = "gemini-3.5-flash-lite";
 const FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MAX_BODY_BYTES = 4096;
+const MAX_UPSTREAM_BYTES = 32768;
 const MAX_TEXT_CHARS = 400;
 const MAX_HISTORY_TURNS = 6;
 const MAX_TURN_CHARS = 240;
@@ -221,6 +222,7 @@ function buildGeminiPrompt(input) {
     genderRule,
     "Rules:",
     "- Write replies spoken BY the user BACK TO the person who spoke — never echo or repeat their question verbatim.",
+    "- NEVER invent fake personal details (never guess fake names like Alex or Ahmed, fake street names like Main Street, or fake phone numbers). When asked for name, address, or phone, suggest writing it down, showing My Card / ID, or texting.",
     "- Keep every reply under 65 characters, practical, polite, and easy to tap and speak aloud.",
     "- If the heard text mentions an emergency or danger, reply #1 MUST be an urgent request for help (e.g. call an ambulance / urgent help).",
     "- If medical/health, NEVER diagnose, guess diseases, or recommend treatments/medications; only help the user describe their own feeling, duration, or ask the doctor.",
@@ -366,7 +368,8 @@ async function callGeminiModel(apiKey, model, promptParts, fetchImpl) {
       let upstreamError = "";
       let upstreamCode = "";
       try {
-        const errData = await res.json();
+        const errBody = await readBoundedText(res, MAX_UPSTREAM_BYTES);
+        const errData = errBody.ok ? JSON.parse(errBody.text) : null;
         const rawStatus =
           errData && errData.error && typeof errData.error.status === "string"
             ? errData.error.status.trim()
@@ -397,7 +400,16 @@ async function callGeminiModel(apiKey, model, promptParts, fetchImpl) {
       };
     }
 
-    const data = await res.json();
+    const okBody = await readBoundedText(res, MAX_UPSTREAM_BYTES);
+    if (!okBody.ok) {
+      return { ok: false, status: 502, reason: "upstream_payload_too_large", model };
+    }
+    let data;
+    try {
+      data = JSON.parse(okBody.text);
+    } catch (_jsonErr) {
+      return { ok: false, status: 502, reason: "invalid_model_output", model };
+    }
     const candidateText =
       data &&
       Array.isArray(data.candidates) &&
@@ -433,6 +445,18 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
 
   if (request.method !== "POST") {
     return jsonResponse(request, { ok: false, fallback: true, reason: "method_not_allowed" }, 405);
+  }
+
+  // Reject cross-site requests from untrusted browser origins before spending API quota
+  const rawOrigin = request.headers.get("Origin") || "";
+  if (rawOrigin && !getAllowedOrigin(request)) {
+    return jsonResponse(request, { ok: false, fallback: true, reason: "forbidden_origin" }, 403);
+  }
+
+  // Enforce JSON Content-Type to prevent simple-CORS text/plain CSRF POSTs
+  const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) {
+    return jsonResponse(request, { ok: false, fallback: true, reason: "unsupported_media_type" }, 415);
   }
 
   // Secret check first — clean "not configured" response without exposing anything
@@ -502,8 +526,14 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
         code: result.upstreamCode || null,
         model
       };
-      // Retry fallback model only when model is unavailable (404/400), never waste quota on 429/timeout
-      if (result.status === 404 || result.status === 400) {
+      // Retry fallback model on unavailable/transient server errors (404/400/500/502/503), never waste quota on 429/timeout
+      if (
+        result.status === 404 ||
+        result.status === 400 ||
+        result.status === 500 ||
+        result.status === 502 ||
+        result.status === 503
+      ) {
         continue;
       }
       break;
@@ -581,6 +611,9 @@ export default {
         return await handleSmartRepliesRequest(request, env);
       }
       if (url.pathname === "/api/health") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return jsonResponse(request, { ok: false, reason: "method_not_allowed" }, 405);
+        }
         const configured = Boolean(env && typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim());
         return jsonResponse(
           request,

@@ -209,33 +209,37 @@
 
         <!-- منطقة زرار المايك الدائري الكبير مع حركة الموجة الصوتية -->
         <div class="mic-area">
-          <div id="sound-wave" class="sound-wave" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
+          <div class="mic-row">
+            <button
+              id="btn-mic"
+              class="mic-btn"
+              type="button"
+              aria-pressed="false"
+              aria-label="Start listening with microphone"
+            >
+              <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+            </button>
+
+            <div class="mic-meta">
+              <div id="sound-wave" class="sound-wave" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+
+              <p id="mic-hint" class="mic-hint">Tap to start listening</p>
+
+              <button id="btn-demo" class="btn btn-ghost" type="button">
+                Try Sample Demo
+              </button>
+            </div>
           </div>
-
-          <button
-            id="btn-mic"
-            class="mic-btn"
-            type="button"
-            aria-pressed="false"
-            aria-label="Start listening with microphone"
-          >
-            <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-              <line x1="12" y1="19" x2="12" y2="22"/>
-            </svg>
-          </button>
-
-          <p id="mic-hint" class="mic-hint">Tap to start listening</p>
-
-          <button id="btn-demo" class="btn btn-ghost" type="button">
-            Try Sample Demo
-          </button>
 
           <p id="mic-privacy-note" class="helper-note">
             Mic audio isn't saved. Smart replies may send heard text to Google Gemini — never saved phrases or personal data.
@@ -384,7 +388,7 @@
               type="text"
               dir="auto"
               maxlength="140"
-              placeholder="Add your own phrase under Hospital..."
+              placeholder="Add phrase under Hospital..."
             >
             <button id="btn-add-custom" class="btn btn-accent" type="button">
               Save Phrase

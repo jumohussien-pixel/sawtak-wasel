@@ -173,9 +173,9 @@
         speakPrefixPhone: "Phone:"
       },
       demoSentences: [
-        "Hello and welcome! How can I help you today?",
-        "Take your time — I am following every word clearly on screen.",
-        "If you prefer, we can write back and forth with zero trouble."
+        "Hello! How can I help you today?",
+        "Where does it hurt right now?",
+        "The total is $45 — would you like to pay by card?"
       ],
       quickPhrases: {
         hospital: [
@@ -245,7 +245,6 @@
         customSaveErr: "Could not save phrase to browser storage",
         customDeleted: "Phrase deleted",
         nothingToClear: "No captions to clear",
-        confirmClear: "Tap Clear again to confirm",
         confirmDeletePhrase: "Tap Delete again to confirm",
         installed: "Sawtak Wasel installed on your device ✓",
         alreadyInstalled: "Sawtak Wasel is already installed ✓",
@@ -405,9 +404,9 @@
         speakPrefixPhone: "رقم التليفون:"
       },
       demoSentences: [
-        "أهلاً بحضرتك، نورت المكان!",
-        "ممكن توضحلي محتاج إيه بالظبط عشان أساعدك؟",
-        "خد وقتك خالص، وأنا متابع معاك الكلام خطوة بخطوة."
+        "أهلاً بحضرتك، أقدر أساعدك إزاي النهارده؟",
+        "فين الوجع بالظبط ومن إمتى بدأ؟",
+        "الحساب 150 جنيه — تحب تدفع كاش ولا بالفيزا؟"
       ],
       quickPhrases: {
         hospital: [
@@ -514,7 +513,6 @@
         customSaveErr: "تعذّر حفظ الجملة في ذاكرة المتصفح",
         customDeleted: "تم حذف الجملة",
         nothingToClear: "مفيش كلام يتمسح",
-        confirmClear: "اضغط مسح تاني للتأكيد",
         confirmDeletePhrase: "اضغط حذف تاني للتأكيد",
         installed: "تم تثبيت «صوتك واصل» على جهازك ✓",
         alreadyInstalled: "«صوتك واصل» متثبّت بالفعل على جهازك ✓",
@@ -706,6 +704,7 @@
   let hiddenPresets = loadHiddenPresets();
   let isManagingPhrases = false;
   let selectedPhraseId = "";
+  let placePhraseSeq = 0;
 
   function t() {
     return I18N[currentLang];
@@ -1415,7 +1414,7 @@
             break;
           }
         }
-        updateSmartReplies();
+        updateSmartReplies(true);
       }
     }
     hideCorrectionBar();
@@ -1639,13 +1638,16 @@
     // 1. طوارئ (أولوية قصوى للسلامة)
     addScore(
       "emergency",
-      / (?:ال)?(?:اسعاف|حريقه|حريق|نار|انقذوني|انقذني|النجده|نجده|شرطه|بوليس|خطر|نزيف|حادثه|حادث|طواري|الحقوني|الحقني|خطف|سرقه|بيموت|اتخنقت|اغمي) /,
+      / (?:ال)?(?:اسعاف|حريقه|حريق|نار|انقذوني|انقذني|النجده|نجده|شرطه|بوليس|خطر|نزيف|حادثه|حادث|الحقوني|الحقني|خطف|سرقه|بيموت|اتخنقت|اغمي) /,
       100,
       true
     );
+    if (!/رقم\s+(?:ال)?طواري/.test(norm)) {
+      addScore("emergency", / (?:ال)?طواري /, 100, true);
+    }
     addScore(
       "emergency",
-      /(مش قادر اخد نفسي|مش قادر اتنفس|مش قادره اتنفس|مغمي عليه|مغمي عليها|طلب اسعاف|اتصل بالاسعاف|\bemergency\b|\bambulance\b|\b911\b|\b999\b|\b123\b|\bfire\b|help me now|urgent help|\bfainted\b|\bunconscious\b|\bbleeding\b|can(?:'t|not) breathe|\bchoking\b|\baccident\b|\bpolice\b|\bdanger\b|heart attack|\bstroke\b|call for help|someone fell)/,
+      /(مش قادر اخد نفسي|مش قادر اتنفس|مش قادره اتنفس|مغمي عليه|مغمي عليها|طلب اسعاف|اتصل بالاسعاف|\bemergency\b(?!\s+contact)|\bambulance\b|\b911\b|\b999\b|\b123\b|\bfire\b|help me now|urgent help|\bfainted\b|\bunconscious\b|\bbleeding\b|can(?:'t|not) breathe|\bchoking\b|\baccident\b|\bpolice\b|\bdanger\b|heart attack|\bstroke\b|call for help|someone fell)/,
       100,
       false
     );
@@ -1738,13 +1740,13 @@
     // 8. الكمية والمقاس واللون
     addScore(
       "quantity",
-      / (?:ال)?(?:كميه|مقاس|مقاسك|قياس|كبير|صغير|وسط|لارج|ميديم|سمول|لون|الوان|قطعه|قطعتين|قطع|كيلو|علبه|علب|كيس|ازازه|تذاكر|تذكره) /,
+      / (?:ال)?(?:كميه|مقاس|مقاسك|قياس|كبير|صغير|وسط|لارج|ميديم|سمول|لون|الوان|قطعه|قطعتين|قطع|كيلو|علبه|علب|اكياس|ازازه|تذاكر|تذكره) /,
       36,
       true
     );
     addScore(
       "quantity",
-      /(كام واحد|كام واحده|كام قطعه|كام حبه|كام كيلو|عايز كام|محتاج كام|انهي لون|عايز انهي|how many|\bquantity\b|what size|\bsize\b|\bsmall\b|\bmedium\b|\blarge\b|extra large|\bcolou?r\b|which one|\bpieces?\b|\bbottles?\b|\bbox(?:es)?\b|\bbags?\b|\bkilos?\b|just one)/,
+      /(كام واحد|كام واحده|كام قطعه|كام حبه|كام كيلو|كام كيس|\d+\s*(?:كيس|اكياس|bags?)|عايز كام|محتاج كام|انهي لون|عايز انهي|how many|\bquantity\b|what size|\bsize\b|\bsmall\b|\bmedium\b|\blarge\b|extra large|\bcolou?r\b|which one|\bpieces?\b|\bbottles?\b|\bbox(?:es)?\b|\bbags\b|\bkilos?\b|just one)/,
       38,
       false
     );
@@ -2447,7 +2449,7 @@
     }
   }
 
-  function updateSmartReplies() {
+  function updateSmartReplies(refreshProxy) {
     if (finalLines.length === 0) {
       if (lastInterimText && lastInterimText.length >= 4) {
         const interimPlan = buildLocalSmartReplies(lastInterimText, currentLang, arGender, conversationTurns);
@@ -2461,6 +2463,9 @@
     const priorTurns = conversationTurns.length > 0 ? conversationTurns.slice(0, -1) : [];
     const localPlan = buildLocalSmartReplies(latestSentence, currentLang, arGender, priorTurns);
     renderSmartReplyResult(localPlan, false);
+    if (refreshProxy && !isDemoRunning) {
+      requestProxySmartReplies(latestSentence, localPlan);
+    }
   }
 
   function setInterimText(text) {
@@ -3235,6 +3240,9 @@
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    if (!toastEl.hidden && toastEl.textContent === t().toasts.speaking) {
+      toastEl.hidden = true;
+    }
     setSpeakingUI(false);
   }
 
@@ -3249,7 +3257,7 @@
     return "";
   }
 
-  function speakText(rawText, fromFullscreen) {
+  function speakText(rawText) {
     const cleanText = rawText.trim();
     if (!cleanText) {
       showToast(t().toasts.typeFirst);
@@ -3439,7 +3447,7 @@
   btnFullscreen.addEventListener("click", openFullscreenDisplay);
 
   btnFsSpeak.addEventListener("click", function () {
-    speakText(fullscreenText.textContent, true);
+    speakText(fullscreenText.textContent);
   });
 
   btnFsClose.addEventListener("click", closeFullscreenDisplay);
@@ -3450,6 +3458,23 @@
     if (!cardEditorOverlay.hidden) {
       if (event.key === "Escape") {
         closeCardEditor();
+        return;
+      }
+      if (event.key === "Tab") {
+        const editorFocusables = Array.from(
+          cardEditorOverlay.querySelectorAll("button, input, select, textarea")
+        ).filter(function (el) {
+          return !el.disabled && el.offsetParent !== null;
+        });
+        if (editorFocusables.length > 0) {
+          const idx = editorFocusables.indexOf(document.activeElement);
+          event.preventDefault();
+          if (event.shiftKey) {
+            editorFocusables[(idx <= 0 ? editorFocusables.length : idx) - 1].focus();
+          } else {
+            editorFocusables[(idx + 1) % editorFocusables.length].focus();
+          }
+        }
       }
       return;
     }
@@ -3674,7 +3699,6 @@
 
   function buildCardSpokenLines() {
     const mc = t().myCard;
-    const sep = currentLang === "ar" ? ". " : ". ";
     const sentences = [];
     if (myCardData.name) {
       sentences.push(mc.speakPrefixName + " " + myCardData.name);
@@ -3698,7 +3722,7 @@
       .map(function (s) {
         return s.replace(/[.!?؟]+$/, "");
       })
-      .join(sep);
+      .join(". ");
   }
 
   function renderCardFullscreenContent() {
@@ -3831,7 +3855,7 @@
   btnCardFsSpeak.addEventListener("click", function () {
     const spoken = buildCardSpokenLines();
     if (spoken) {
-      speakText(spoken, true);
+      speakText(spoken);
     }
   });
 
@@ -3875,7 +3899,10 @@
     }
 
     if (activeCategory === "custom") {
-      if (customPhrases.indexOf(text) !== -1) {
+      const customDup = customPhrases.some(function (existing) {
+        return existing.toLowerCase() === text.toLowerCase();
+      });
+      if (customDup) {
         showToast(t().toasts.customDuplicate);
         return;
       }
@@ -3898,8 +3925,9 @@
       showToast(t().toasts.customDuplicate);
       return;
     }
+    placePhraseSeq += 1;
     const newEntry = {
-      id: "place:" + cat + ":" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      id: "place:" + cat + ":" + Date.now() + "_" + placePhraseSeq,
       text: text
     };
     placePhrases[cat].unshift(newEntry);

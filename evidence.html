@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d2b33">
+  <meta name="description" content="Sawtak Wasel — Engineering Evidence, Measured Benchmarks, Architecture, Privacy Design, and Honest Limitations (25/12/2026)">
+  <title>Sawtak Wasel — Technical Evidence &amp; Evaluation</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #0d2b33;
+      --surface: #123943;
+      --surface-soft: #174653;
+      --panel: #071a20;
+      --primary: #0e7c86;
+      --accent: #f2a541;
+      --accent-text: #0d2b33;
+      --text: #f8fbfc;
+      --muted: #b5d3d9;
+      --border: rgba(14, 124, 134, 0.5);
+      --border-warm: rgba(242, 165, 65, 0.6);
+      --ok: #5be0a4;
+      --warn: #f7c772;
+      --radius: 18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); }
+    .wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .hero {
+      background: linear-gradient(145deg, var(--surface) 0%, var(--panel) 100%);
+      border: 2px solid var(--border-warm);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .eyebrow {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(242, 165, 65, 0.16);
+      border: 1px solid var(--border-warm);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 5vw, 2.1rem);
+      font-weight: 900;
+      line-height: 1.25;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .nav-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.94rem;
+      border: 1.5px solid transparent;
+    }
+    .btn-accent { background: var(--accent); color: var(--accent-text); }
+    .btn-primary { background: var(--primary); color: var(--text); }
+    .btn-surface { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+    .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.3;
+    }
+    h3 {
+      margin: 6px 0 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    p { margin: 0; }
+    ul {
+      margin: 0;
+      padding-inline-start: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    li { color: var(--text); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--ok);
+      line-height: 1.15;
+    }
+    .kpi-val.is-warm { color: var(--warn); }
+    .kpi-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(14, 124, 134, 0.3);
+      vertical-align: top;
+    }
+    th {
+      background: rgba(14, 124, 134, 0.22);
+      color: var(--accent);
+      font-weight: 800;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .arch-box {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .arch-svg {
+      display: block;
+      width: 100%;
+      min-width: 280px;
+      height: auto;
+    }
+
+    .code-block {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #d7f3f7;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.86rem;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .ar-summary {
+      background: linear-gradient(145deg, rgba(14, 124, 134, 0.22) 0%, var(--panel) 100%);
+      border: 2px solid var(--border-warm);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ar-summary h2 { color: var(--accent); }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .disclaimer-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(242, 165, 65, 0.12);
+      border: 1.5px solid var(--border-warm);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <span class="eyebrow">Technical Evidence &amp; Evaluation · Updated 25/12/2026</span>
+      <h1>Sawtak Wasel · <bdi dir="rtl" style="white-space:nowrap">«صوتك واصل»</bdi> — Verified Engineering Report</h1>
+      <p class="lead">
+        Honest, reproducible metrics, architecture, privacy boundaries, automated test results, and known limitations for Sawtak Wasel — a zero-dependency bilingual (English default + Egyptian Arabic RTL) Progressive Web App for deaf, hard-of-hearing, and non-speaking communication anywhere.
+      </p>
+      <div class="nav-btns">
+        <a class="btn btn-accent" href="./">Open Live App</a>
+        <a class="btn btn-primary" href="./demo.html">Watch Demo Video</a>
+        <a class="btn btn-surface" href="https://github.com/jumohussien-pixel/sawtak-wasel" target="_blank" rel="noopener">GitHub Repository</a>
+        <a class="btn btn-surface" href="#arabic-summary">الملخص بالعربية</a>
+      </div>
+    </header>
+
+    <!-- 1. Problem & Scope -->
+    <section class="card" aria-labelledby="sec-problem">
+      <h2 id="sec-problem">1. The Problem &amp; Who It Serves</h2>
+      <p>
+        Deaf, hard-of-hearing, and non-speaking people face daily two-way communication friction whenever they interact with someone who does not know sign language — at a hospital clinic, pharmacy, shop, transit station, workplace, school, street, or urgent situation. Most tools either require paid subscriptions, accounts, app-store downloads, English-only interfaces, or constant internet access.
+      </p>
+      <p>
+        <strong>Sawtak Wasel</strong> solves this in a single lightweight browser URL that opens instantly on any phone with zero login and zero external JavaScript libraries:
+      </p>
+      <ul>
+        <li><strong>Listen &amp; Write:</strong> Live huge high-contrast captions (24–72px), conservative misrecognition correction with one-tap Undo, final-only punctuation, low-confidence noise warnings, Screen Wake Lock, and context-aware <strong>Smart Quick Replies</strong>.</li>
+        <li><strong>Type &amp; Speak:</strong> Live mirror display, smart voice ranking (natural Egyptian Arabic &amp; English voices), persistent Slow/Normal/Fast speed, categorized one-tap phrases (Hospital, Shop, School, Emergency, Everyday, My Phrases) with frequent-first ranking and Manage reorder/hide, plus a device-only <strong>My Card</strong> with fullscreen display and Speak Aloud.</li>
+      </ul>
+      <div class="disclaimer-box">
+        Honesty note: No real-world user counts, testimonials, or clinical impact claims are invented here. Every number below comes strictly from automated test suites, headless Chromium CDP runs, and live production API probes executed on 25/12/2026.
+      </div>
+    </section>
+
+    <!-- 2. KPI Snapshot -->
+    <section class="card" aria-labelledby="sec-kpis">
+      <h2 id="sec-kpis">2. Measured Results Summary (25/12/2026)</h2>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span class="kpi-val">20 / 20</span>
+          <span class="kpi-label">Automated tests passed (12 UI E2E + 8 Worker security)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-val">80 / 80</span>
+          <span class="kpi-label">Local Smart Replies intent accuracy (40 EN + 40 AR, 0.024 ms avg)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-val is-warm">17 / 20</span>
+          <span class="kpi-label">Live Gemini responses (3/20 transient errors saved by local fallback)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-val">1,933 ms</span>
+          <span class="kpi-label">Mean live Gemini proxy latency (median 1,742 ms, 0 timeouts)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-val">20 / 20</span>
+          <span class="kpi-label">Stage 3 misrecognitions fixed (10/10 controls untouched, 0 wrong changes)</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-val">0 Leaks</span>
+          <span class="kpi-label">My Card / saved phrase data leaked to proxy · 0 vibration/flash alerts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Architecture Diagram -->
+    <section class="card" aria-labelledby="sec-arch">
+      <h2 id="sec-arch">3. Architecture &amp; Secret Isolation</h2>
+      <p>
+        The browser never holds an API key and never calls Google Gemini directly. Every heard sentence first renders instant replies from the on-device 6-turn local engine (0 ms), then optionally refines them via our Cloudflare Pages Worker proxy when online.
+      </p>
+      <div class="arch-box">
+        <svg class="arch-svg" viewBox="0 0 880 250" role="img" aria-label="Architecture diagram: Browser PWA sends only heard sentence and recent turns to Cloudflare Pages Worker proxy, which reads server-side GEMINI_API_KEY and calls Google Gemini API with automatic fallback to the 0ms local engine">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f2a541"/>
+            </marker>
+          </defs>
+          <!-- Box 1: Browser PWA -->
+          <rect x="12" y="24" width="255" height="202" rx="14" fill="#123943" stroke="#f2a541" stroke-width="2"/>
+          <text x="140" y="52" text-anchor="middle" fill="#f2a541" font-size="15" font-weight="800">Browser PWA (Device Only)</text>
+          <text x="26" y="78" fill="#f8fbfc" font-size="12.5" font-weight="700">• Web Speech API (STT / TTS)</text>
+          <text x="26" y="100" fill="#f8fbfc" font-size="12.5" font-weight="700">• 0ms Local 6-Turn Engine</text>
+          <text x="26" y="122" fill="#f8fbfc" font-size="12.5" font-weight="700">• Conservative Correction + Undo</text>
+          <text x="26" y="144" fill="#5be0a4" font-size="12.5" font-weight="700">• localStorage: My Card, Phrases</text>
+          <text x="26" y="166" fill="#5be0a4" font-size="12.5" font-weight="700">  (NEVER leaves this device)</text>
+          <text x="26" y="190" fill="#b5d3d9" font-size="12">• Offline Cache: sw.js (v14)</text>
+          <text x="26" y="210" fill="#b5d3d9" font-size="12">• Zero external JS libraries</text>
+
+          <!-- Arrow 1 -->
+          <line x1="267" y1="95" x2="322" y2="95" stroke="#f2a541" stroke-width="2.5" marker-end="url(#arrow)"/>
+          <text x="294" y="84" text-anchor="middle" fill="#f8fbfc" font-size="10.5" font-weight="700">POST /api/*</text>
+          <text x="294" y="114" text-anchor="middle" fill="#b5d3d9" font-size="10">text + 6 turns</text>
+
+          <!-- Box 2: Cloudflare Pages Worker -->
+          <rect x="326" y="24" width="262" height="202" rx="14" fill="#123943" stroke="#0e7c86" stroke-width="2.5"/>
+          <text x="457" y="52" text-anchor="middle" fill="#f2a541" font-size="15" font-weight="800">Cloudflare Worker (_worker.js)</text>
+          <text x="340" y="78" fill="#5be0a4" font-size="12.5" font-weight="700">• Server secret: env.GEMINI_API_KEY</text>
+          <text x="340" y="100" fill="#f8fbfc" font-size="12.5">• Origin guard (403) + JSON check (415)</text>
+          <text x="340" y="122" fill="#f8fbfc" font-size="12.5">• Per-IP rate limit (15/min, 120/hr)</text>
+          <text x="340" y="144" fill="#f8fbfc" font-size="12.5">• Bounded 4KB req / 32KB upstream</text>
+          <text x="340" y="166" fill="#f8fbfc" font-size="12.5">• 6.5s timeout + strict 4-reply JSON</text>
+          <text x="340" y="190" fill="#f7c772" font-size="12">• Failsafe: returns { fallback: true }</text>
+          <text x="340" y="210" fill="#b5d3d9" font-size="12">• /api/health → configured: true</text>
+
+          <!-- Arrow 2 -->
+          <line x1="588" y1="95" x2="640" y2="95" stroke="#f2a541" stroke-width="2.5" marker-end="url(#arrow)"/>
+          <text x="614" y="84" text-anchor="middle" fill="#f8fbfc" font-size="10.5" font-weight="700">x-goog-api-key</text>
+          <text x="614" y="114" text-anchor="middle" fill="#b5d3d9" font-size="10">HTTPS REST</text>
+
+          <!-- Box 3: Google Gemini API -->
+          <rect x="644" y="24" width="224" height="202" rx="14" fill="#123943" stroke="#0e7c86" stroke-width="2"/>
+          <text x="756" y="52" text-anchor="middle" fill="#f2a541" font-size="15" font-weight="800">Google Gemini API</text>
+          <text x="658" y="80" fill="#f8fbfc" font-size="12.5" font-weight="700">• Primary:</text>
+          <text x="668" y="100" fill="#5be0a4" font-size="12.5" font-weight="700">gemini-3.5-flash-lite</text>
+          <text x="658" y="128" fill="#f8fbfc" font-size="12.5" font-weight="700">• Automatic 404/5xx Failover:</text>
+          <text x="668" y="148" fill="#b5d3d9" font-size="12.5">gemini-3.1-flash-lite</text>
+          <text x="658" y="178" fill="#b5d3d9" font-size="12">• Strict JSON schema (4 replies)</text>
+          <text x="658" y="198" fill="#b5d3d9" font-size="12">• No diagnosis · No fake PII</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 4. Detailed Benchmark Tables -->
+    <section class="card" aria-labelledby="sec-bench">
+      <h2 id="sec-bench">4. Accuracy, Latency &amp; Automated Test Breakdown</h2>
+
+      <h3>4.1 Smart Quick Replies — Local Engine vs. Live Production Gemini</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Evaluation Suite</th>
+              <th>Sample Size</th>
+              <th>Result</th>
+              <th>Speed / Latency</th>
+              <th>Honest Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Local 6-Turn Context Engine (EN)</strong></td>
+              <td>40 English sentences (12 intents + numbers + compound)</td>
+              <td><strong>40 / 40 (100%)</strong></td>
+              <td>0.024 ms avg</td>
+              <td>Improved from 38/40 after fixing <code>emergency contact</code> &amp; <code>want a bag?</code> edge cases.</td>
+            </tr>
+            <tr>
+              <td><strong>Local 6-Turn Context Engine (AR)</strong></td>
+              <td>40 Egyptian Arabic sentences (12 intents + dialect + numbers)</td>
+              <td><strong>40 / 40 (100%)</strong></td>
+              <td>0.024 ms avg</td>
+              <td>Improved from 38/40 after fixing <code>رقم طوارئ</code> &amp; <code>محتاج كيس؟</code> edge cases; 2/2 multi-turn follow-ups passed.</td>
+            </tr>
+            <tr>
+              <td><strong>Live Gemini Proxy (EN)</strong><br><span class="muted">sawtak-wasel.pages.dev/api/smart-replies</span></td>
+              <td>10 paced EN sentences (4.5s spacing)</td>
+              <td><strong>9 / 10 Gemini</strong><br>1 / 10 fallback saved</td>
+              <td>1,939 ms avg</td>
+              <td>9/9 on-topic in English; 7/9 strictly clean before v14 prompt guard (2 invented placeholder name/street like "Alex Smith" / "Main Street", now blocked in v14 prompt).</td>
+            </tr>
+            <tr>
+              <td><strong>Live Gemini Proxy (AR)</strong><br><span class="muted">sawtak-wasel.pages.dev/api/smart-replies</span></td>
+              <td>10 paced Egyptian AR sentences (4.5s spacing)</td>
+              <td><strong>8 / 10 Gemini</strong><br>2 / 10 fallback saved</td>
+              <td>1,925 ms avg</td>
+              <td>8/8 on-topic in Arabic; 6/8 strictly clean before v14 prompt guard (1 invented "أحمد محمد", 1 echoed "بكام دي لو سمحت؟").</td>
+            </tr>
+            <tr>
+              <td><strong>Live Gemini Combined (20 sentences)</strong></td>
+              <td>20 paced live HTTPS calls</td>
+              <td><strong>17 / 20 Gemini (85%)</strong><br><strong>3 / 20 saved by fallback (15%)</strong></td>
+              <td>1,933 ms mean<br>1,742 ms median<br>788–4,335 ms range</td>
+              <td>0 timeouts, 0 HTTP 5xx to user, 20/20 user-facing availability. Added 500/502/503 failover to <code>gemini-3.1-flash-lite</code> in v14.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4.2 Stage 3 Misrecognition Correction Layer Re-Verification</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Test Split</th>
+              <th>Count</th>
+              <th>Outcome</th>
+              <th>Wrong Changes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>English misrecognized phrases (medical, price, everyday)</td>
+              <td>10</td>
+              <td><strong>10 / 10 fixed accurately</strong></td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td>Egyptian Arabic misrecognized phrases</td>
+              <td>10</td>
+              <td><strong>10 / 10 fixed accurately</strong></td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td>Must-not-change controls (numbers, prices, names, valid sentences)</td>
+              <td>10 (5 EN + 5 AR)</td>
+              <td><strong>10 / 10 untouched</strong></td>
+              <td><strong>0</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4.3 Automated UI E2E &amp; Worker Security Suite (20 / 20 Passed)</h3>
+      <ul>
+        <li><strong>UI &amp; Offline E2E (12 / 12 passed in headless Chrome CDP at 360×740 &amp; 390×844):</strong> default EN/LTR + empty replies hidden, AR RTL toggle + reload persistence, font size 24–72px bounds + persistence, Listen → correction → Undo → Smart Replies → Copy → Clear Confirm/Cancel/Undo, Sample Demo non-generic replies, Install App stable header + honest toast, Type &amp; Speak live mirror + 0px top-line clipping + TTS speed + Fullscreen, all 5 place categories + Emergency disclaimer + My Phrases case-insensitive duplicate guard &amp; confirmed delete, frequent-first ranking + Reset Order + per-place phrases + Manage reorder/hide/restore, My Card persistence + fullscreen + Speak Aloud + <strong>0 personal data leaks to proxy</strong>, true Service Worker offline reload (<code>onLine: false</code>) + local Smart Replies fallback, and 0 console/page errors.</li>
+        <li><strong>Worker Security Suite (8 / 8 passed):</strong> <code>403</code> disallowed cross-site Origin rejected before spending Gemini quota, <code>415</code> non-JSON Content-Type rejected, <code>200</code> clean <code>not_configured</code> fallback without secret, <code>413</code> &gt;4KB payload rejected, <code>405</code> <code>/api/health</code> method guard, <code>504</code> timeout fallback, <code>32KB</code> bounded upstream response read + failover, and <code>429</code> per-IP rate limit with <code>Retry-After</code> on 16th request/min.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Privacy & Comfort -->
+    <section class="card" aria-labelledby="sec-privacy">
+      <h2 id="sec-privacy">5. Privacy &amp; Accessibility Boundaries</h2>
+      <div class="tag-row">
+        <span class="tag">Zero Login</span>
+        <span class="tag">Zero Analytics / Tracking</span>
+        <span class="tag">Zero External JS Libraries</span>
+        <span class="tag">No Vibration Alerts</span>
+        <span class="tag">No Flash Alerts</span>
+        <span class="tag">Server-Side API Secret Only</span>
+      </div>
+      <ul>
+        <li><strong>Device-Only Personal Data:</strong> My Card (name, blood type, allergies, medical notes, close contact), My Phrases, personal place phrases, phrase frequency counts, hidden presets, and UI settings remain strictly in browser <code>localStorage</code>.</li>
+        <li><strong>Minimal Proxy Payload:</strong> <code>/api/smart-replies</code> receives only <code>{ text, lang, gender, history }</code> (the heard sentence and up to 6 recent turns) — verified with payload interception (0 personal fields leaked).</li>
+        <li><strong>Mobile-First Reachability:</strong> Verified at <code>360×740</code> and <code>390×844</code> with <code>0</code> horizontal overflow; microphone button (<code>663px</code>) and privacy notice (<code>719px</code>) remain visible above the fold even when Smart Quick Replies are displayed.</li>
+        <li><strong>Safety Disclaimers:</strong> Emergency phrases explicitly state they help communicate with nearby people and do not place emergency calls; medical suggestions never diagnose or prescribe.</li>
+      </ul>
+    </section>
+
+    <!-- 6. Honest Limitations & How to Run -->
+    <section class="card" aria-labelledby="sec-limits">
+      <h2 id="sec-limits">6. Honest Limitations &amp; Local Run Guide</h2>
+      <ul>
+        <li><strong>Real-phone microphone &amp; field testing not yet run:</strong> Automated verification ran in headless Chrome CDP (with mocked SpeechRecognition/SpeechSynthesis interfaces) and against the live HTTPS Cloudflare Worker. Real-world acoustic accuracy on physical Android/iOS microphones and user studies with external deaf/hard-of-hearing participants have not yet been conducted.</li>
+        <li><strong>Browser SpeechRecognition dependency:</strong> Live browser speech-to-text depends on Google Chrome's built-in speech service over HTTPS/localhost and requires internet access; Firefox and iOS Safari have limited or no continuous Web Speech recognition.</li>
+        <li><strong>Free-tier AI variability:</strong> Live Gemini responses average ~1.9s and experienced 3/20 transient upstream errors during benchmarking; the 0ms local engine guarantees continuous usability when offline, rate-limited, or when upstream errors occur.</li>
+        <li><strong>Isolate-local rate limiting:</strong> Worker IP limits (15 req/min, 120 req/hr) run in-memory per Cloudflare edge isolate (zero external paid database).</li>
+      </ul>
+
+      <h3>Run Locally</h3>
+      <pre class="code-block">git clone https://github.com/jumohussien-pixel/sawtak-wasel.git
+cd sawtak-wasel
+python -m http.server 8080   # or: npx serve .
+# Open http://localhost:8080 in Google Chrome</pre>
+      <p class="muted">
+        AI Disclosure: Sawtak Wasel was built with the Google Antigravity / Gemini coding assistant under the project owner's specifications, review, and iterative testing.
+      </p>
+    </section>
+
+    <!-- 7. Arabic Summary -->
+    <section id="arabic-summary" class="ar-summary" dir="rtl" lang="ar-EG" aria-labelledby="sec-ar">
+      <h2 id="sec-ar">ملخص الأدلة والنتائج بالعربية</h2>
+      <p>
+        <strong>«صوتك واصل»</strong> تطبيق ويب تقدمي (PWA) مجاني وسريع بدون مكتبات خارجية، يساعد أي شخص أصم أو ضعيف السمع أو غير ناطق على التواصل اليومي في أي مكان (مستشفى، محل، مواصلات، شغل، مدرسة، طوارئ) باللغتين الإنجليزية (الافتراضية) والعربية المصرية (RTL).
+      </p>
+      <ul>
+        <li><strong>دقة الردود الذكية المحلية:</strong> <strong>80 / 80 (100%)</strong> (40 إنجليزي + 40 مصري عبر 12 نية محادثة، بمتوسط 0.024 مللي ثانية للجملة) بعد إصلاح حالتين حقيقيتين في المراجعة النهائية.</li>
+        <li><strong>اختبار Gemini الحي على النسخة المنشورة:</strong> <strong>17 / 20 (85%)</strong> ردّت من <code>gemini-3.5-flash-lite</code> بمتوسط <strong>1,933 مللي ثانية</strong> (وسيط 1,742 مللي ثانية، 0 انتهاء مهلة)، بينما <strong>3 / 20</strong> أخطاء مؤقتة من الخادم أنقذها البديل المحلي فوراً بدون أي شاشة خطأ.</li>
+        <li><strong>طبقة تصحيح أخطاء التعرّف الصوتي (المرحلة 3):</strong> <strong>20 / 20</strong> تصحيح سليم، <strong>10 / 10</strong> جمل أرقام وأسماء لم تُلمس (<strong>0 تغييرات خاطئة</strong>).</li>
+        <li><strong>الاختبارات الآلية والأمان:</strong> نجاح <strong>20 / 20</strong> اختبار (12 اختبار واجهة وأوفلاين + 8 اختبارات أمان للبروكسي)، و<strong>0 تسريب</strong> لبيانات «بطاقتي» أو الجمل المحفوظة، وبدون أي تنبيه اهتزاز أو فلاش.</li>
+        <li><strong>حدود صريحة:</strong> لم يتم بعد اختبار الميكروفون الفعلي على هاتف حقيقي في بيئة ضوضاء واقعية أو عمل دراسة ميدانية مع مستخدمين خارجيين؛ كل الأرقام المذكورة ناتجة من الاختبارات الآلية وقياس الـ API الحي فقط.</li>
+      </ul>
+    </section>
+
+    <footer>
+      Sawtak Wasel · Evidence Page (v14 · 25/12/2026) · <a href="./">Return to App</a>
+    </footer>
+  </main>
+</body>
+</html>

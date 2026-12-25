@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:13,872
+Sawtak Wasel: Free bilingual two-way communication anywhere — zero login, zero external libraries.
+
+2
+00:00:13,872 --> 00:00:33,882
+Clinic conversation: live 40px captions, automatic correction with Undo, and Smart Quick Replies.
+
+3
+00:00:33,882 --> 00:00:52,292
+Tap any reply to speak it aloud — 6-turn memory updates replies for the follow-up question.
+
+4
+00:00:52,292 --> 00:01:09,267
+Shop checkout: extracted prices like $45 appear directly inside tailored Smart Quick Replies.
+
+5
+00:01:09,267 --> 00:01:23,634
+Instant Arabic mode (ar-EG, full RTL): Egyptian dialect replies, gender toggle, Everyday & frequent phrases.
+
+6
+00:01:23,634 --> 00:01:36,771
+My Card: device-only medical & contact card with full-screen view and one-tap Speak Card Aloud.
+
+7
+00:01:36,771 --> 00:01:57,397
+Offline ready & honestly verified: 20/20 automated tests, 80/80 local engine, 17/20 live Gemini + 3 fallback saves.
+
+8
+00:01:57,397 --> 00:02:06,740
+Open live on any phone: https://sawtak-wasel.pages.dev

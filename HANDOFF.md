@@ -20,11 +20,12 @@ Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` tog
 - `README.md`, `HANDOFF.md` — full competition-ready documentation dated `25/12/2026`.
 
 ## Latest Commit / Version
-- App version: `v14` (`sw.js` cache `sawtak-wasel-v14`), Stage 5 code commit `dfac6b9` on `origin/main`, deployed to Cloudflare Pages Production (`46d4ab24-6f36-422e-bbe7-79fabdf6d557` → `https://sawtak-wasel.pages.dev`, `/evidence.html`, `/demo.html`, `/api/health` verified live with `configured: true`).
+- Production (`main`): `v14` (`sw.js` cache `sawtak-wasel-v14`), commit `dfac6b9` / `14dc757`, live on Cloudflare Pages Production (`46d4ab24-6f36-422e-bbe7-79fabdf6d557` → `https://sawtak-wasel.pages.dev`).
+- Open PR branch: `fix/mic-error-messages` (from `main`, unmerged pending Prelint review) — improved bilingual microphone/speech-recognition error handling in `app.js` (`16/16` error simulations + `12/12` UI/offline + `80/80` local + `20/20` correction passing).
 
 ## Risks
 - Physical phone microphone acoustic testing and external real-user studies have not been run yet (explicitly documented as honest limitations in `evidence.html` and `README.md`).
 - `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Stage 5 (`v14`) is fully built, tested, pushed to GitHub, and verified live on Cloudflare Pages Production. Ready for optional owner-side YouTube upload of `sawtak-wasel-demo-v13.mp4`, physical phone microphone testing, and competition submission.
+Prelint reviews PR from `fix/mic-error-messages` into `main`. Do not merge or deploy until review is complete.

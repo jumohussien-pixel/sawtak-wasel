@@ -215,16 +215,20 @@
         ]
       },
       alerts: {
-        unsupported: "This browser does not support live speech-to-text. Copy the link and open it in Google Chrome, allow the microphone, or try the Sample Demo.",
-        insecure: "This page is open over HTTP instead of HTTPS. Browsers require HTTPS (or localhost) for microphone access. Open the secure link or try the Sample Demo.",
-        denied: "Microphone permission was denied. Tap the lock/settings icon next to the URL in Google Chrome to allow the microphone, or try the Sample Demo.",
-        noDevice: "No microphone was detected on this device. Check your microphone settings or try the Sample Demo.",
-        busyDevice: "Your microphone is currently used by another app. Close the other app and try again, or try the Sample Demo.",
-        genericAccess: "Unable to access the microphone right now. Please open this app in Google Chrome and allow the microphone, or try the Sample Demo.",
-        networkOnline: "Your microphone is ready, but this browser (such as an embedded browser) is not connected to Google's speech service. Copy the link and open it in standard Google Chrome, or try the Sample Demo.",
-        networkOffline: "Live speech-to-text needs an internet connection. Reconnect to the internet, or use Type & Speak which works offline.",
-        startFailed: "Could not start the microphone right now. Open the link in standard Google Chrome and try again, or try the Sample Demo.",
-        fallbackError: "Microphone error ({err}). Please open the app in Google Chrome and allow microphone access, or try the Sample Demo."
+        unsupported: "Live speech-to-text isn't supported in this browser. Copy the link and open it in Google Chrome to use the mic, or use Type & Speak / Try Sample Demo.",
+        insecure: "Microphone access needs a secure HTTPS connection (this page is on HTTP). Open the HTTPS link in Google Chrome, or use Type & Speak / Try Sample Demo.",
+        denied: "Microphone permission was denied. Tap the lock or settings icon next to the address bar, set Microphone to Allow, then reload and tap the mic — or try the Sample Demo.",
+        serviceBlocked: "Speech recognition is blocked by this browser or device settings. Allow microphone and speech services, open this app in Google Chrome, or use Type & Speak / Try Sample Demo.",
+        noDevice: "No microphone was found on this device. Connect or enable a microphone in your device settings and try again, or use Type & Speak / Try Sample Demo.",
+        busyDevice: "Your microphone is being used by another app. Close the other app and tap the mic again, or try the Sample Demo.",
+        captureFailed: "Your microphone was found, but the browser couldn't capture audio. Close other apps using the mic, reload the page, and try again — or try the Sample Demo.",
+        genericAccess: "Couldn't access your microphone right now. Check your browser and device mic permissions, open this app in Google Chrome, or try the Sample Demo.",
+        networkOnline: "Speech recognition couldn't reach the internet speech service. Check your connection or open this link in standard Google Chrome — or use Type & Speak / Try Sample Demo.",
+        networkOffline: "You're offline, so live speech-to-text can't run right now. Reconnect to the internet and tap the mic again, or switch to Type & Speak which works offline.",
+        langUnsupported: "Voice recognition isn't available for this language in your browser. Open this app in Google Chrome, switch language, or use Type & Speak / Try Sample Demo.",
+        interrupted: "Listening was interrupted before speech could finish. Tap the microphone button to start again, or try the Sample Demo.",
+        startFailed: "Couldn't start listening right now. Check your mic connection and open this link in Google Chrome to try again, or try the Sample Demo.",
+        fallbackError: "Something went wrong while listening. Check your microphone and internet connection, tap the mic to try again, or use Type & Speak / Try Sample Demo."
       },
       toasts: {
         langFallback: "Switching to general voice recognition...",
@@ -483,16 +487,20 @@
         ]
       },
       alerts: {
-        unsupported: "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في متصفح Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز.",
-        insecure: "الرابط مفتوح بـ HTTP مش HTTPS، والمتصفح بيقفل المايكروفون غير على رابط آمن (HTTPS أو localhost). افتح الرابط الآمن أو جرّب المثال الجاهز.",
-        denied: "تم رفض إذن المايكروفون. اضغط على علامة القفل أو الإعدادات جنب الرابط في Google Chrome واسمح بالمايكروفون، أو جرّب المثال الجاهز.",
-        noDevice: "الجهاز مش شايف مايكروفون متوصل حالياً. تأكد من توصيل المايك في إعدادات الجهاز، أو جرّب المثال الجاهز.",
-        busyDevice: "المايكروفون مستخدم حالياً في برنامج تاني. اقفل البرنامج التاني وجرّب تاني، أو جرّب المثال الجاهز.",
-        genericAccess: "مقدرش يوصل للمايكروفون حالياً. تأكد إنك فاتح التطبيق في Google Chrome وسمحت بالمايكروفون، أو جرّب المثال الجاهز.",
-        networkOnline: "المايك متاح، لكن المتصفح ده (مثل المتصفح الداخلي أو متصفحات غير Chrome) مش متصل بخدمة Google للصوت. انسخ الرابط وافتحه في متصفح Google Chrome العادي عشان يشتغل فوراً، أو جرّب المثال الجاهز.",
-        networkOffline: "تحويل الصوت لنص محتاج اتصال بالإنترنت. شغّل النت وجرّب تاني، أو استخدم شاشة «اكتب وانطق» اللي شغالة أوفلاين.",
-        startFailed: "مقدرش يشغّل المايك دلوقتي. انسخ الرابط وافتحه في متصفح Google Chrome العادي وجرّب تاني، أو جرّب المثال الجاهز.",
-        fallbackError: "حصلت مشكلة في تشغيل المايك ({err}). افتح التطبيق في متصفح Google Chrome وتأكد من إذن المايكروفون، أو جرّب المثال الجاهز."
+        unsupported: "المتصفح ده مش بيدعم تحويل الصوت لنص. انسخ الرابط وافتحه في Google Chrome عشان تستخدم المايك، أو استخدم «اكتب وانطق» أو «جرّب مثال جاهز».",
+        insecure: "تشغيل المايك محتاج رابط آمن (HTTPS) والصفحة دي مفتوحة بـ HTTP. افتح الرابط الآمن في Google Chrome، أو استخدم «اكتب وانطق» أو «جرّب مثال جاهز».",
+        denied: "تم رفض إذن المايكروفون. اضغط على علامة القفل أو الإعدادات جنب الرابط، اختار «السماح» للمايكروفون، وبعدين حدّث الصفحة ودوس المايك — أو جرّب المثال الجاهز.",
+        serviceBlocked: "خدمة التعرّف على الصوت مقفولة من إعدادات المتصفح أو الجهاز. اسمح بالمايك وخدمات الصوت، أو افتح التطبيق في Google Chrome، أو استخدم «اكتب وانطق» أو المثال الجاهز.",
+        noDevice: "مفيش مايكروفون متوصل أو شغّال على الجهاز ده. وصّل مايك أو فعّله من إعدادات الجهاز وجرّب تاني، أو استخدم «اكتب وانطق» أو المثال الجاهز.",
+        busyDevice: "المايكروفون مستخدم دلوقتي في برنامج تاني. اقفل البرنامج التاني ودوس المايك تاني، أو جرّب المثال الجاهز.",
+        captureFailed: "المايك موجود بس المتصفح مقدرش يلقط منه صوت. اقفل أي برنامج تاني بيستخدم المايك وحدّث الصفحة وجرّب تاني — أو جرّب المثال الجاهز.",
+        genericAccess: "مقدرناش نوصل للمايكروفون دلوقتي. تأكد من إذن المايك في المتصفح والجهاز، أو افتح التطبيق في Google Chrome، أو جرّب المثال الجاهز.",
+        networkOnline: "تحويل الصوت لنص مقدرش يوصل لخدمة الصوت على الإنترنت. تأكد من النت أو افتح الرابط في Google Chrome العادي — أو استخدم «اكتب وانطق» أو المثال الجاهز.",
+        networkOffline: "أنت أوفلاين دلوقتي، وتحويل الصوت لنص محتاج إنترنت. شغّل النت ودوس المايك تاني، أو استخدم «اكتب وانطق» اللي شغال بدون نت.",
+        langUnsupported: "التعرّف على الصوت للغة دي مش متاح في متصفحك. افتح التطبيق في Google Chrome، أو بدّل اللغة، أو استخدم «اكتب وانطق» أو المثال الجاهز.",
+        interrupted: "الاستماع اتقطع قبل ما الكلام يكمّل. اضغط على زرار المايك عشان تبدأ تاني، أو جرّب المثال الجاهز.",
+        startFailed: "مقدرناش نبدأ الاستماع دلوقتي. تأكد من توصيل المايك وافتح الرابط في Google Chrome وجرّب تاني، أو جرّب المثال الجاهز.",
+        fallbackError: "حصلت مشكلة غير متوقعة أثناء الاستماع. تأكد من المايك والإنترنت ودوس المايك تاني، أو استخدم «اكتب وانطق» أو المثال الجاهز."
       },
       toasts: {
         langFallback: "جاري التحويل للغة العربية العامة...",
@@ -682,6 +690,7 @@
   let lastSessionStartAt = 0;
   let lastInterimText = "";
   let lastFinalIndex = -1;
+  let activeSpeechAlertKey = null;
   let isDemoRunning = false;
   let demoTimer = null;
   let wakeLockSentinel = null;
@@ -959,15 +968,18 @@
 
     recognitionLang = dict.speechLang;
     selectedVoiceURI = loadSavedVoice(currentLang);
-    updateListeningUI(false, dict.micHintIdle, dict.statusReady);
+    updateListeningUI(false, dict.micHintIdle, activeSpeechAlertKey ? dict.statusStopped : dict.statusReady);
     syncCaptionsEmptyState();
-    hideSpeechAlert();
     populateVoiceList();
     renderQuickPhrases(activeCategory);
     updateSmartReplies();
 
     if (!SpeechRecognitionAPI) {
-      showSpeechAlert(dict.alerts.unsupported);
+      showSpeechAlertByKey("unsupported", false);
+    } else if (activeSpeechAlertKey) {
+      showSpeechAlertByKey(activeSpeechAlertKey, false);
+    } else {
+      hideSpeechAlert();
     }
   }
 
@@ -2503,7 +2515,18 @@
     speechAlert.hidden = false;
   }
 
+  function showSpeechAlertByKey(key, shouldScroll) {
+    const alerts = t().alerts;
+    const resolvedKey = Object.prototype.hasOwnProperty.call(alerts, key) ? key : "fallbackError";
+    activeSpeechAlertKey = resolvedKey;
+    showSpeechAlert(alerts[resolvedKey]);
+    if (shouldScroll && typeof speechAlert.scrollIntoView === "function") {
+      speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
   function hideSpeechAlert() {
+    activeSpeechAlertKey = null;
     speechAlert.hidden = true;
   }
 
@@ -2532,9 +2555,8 @@
 
   // تشخيص خطأ عتاد المايك فقط عند حدوث خطأ فعلي (بدون فتح/قفل المايك قبل البدء لتفادي تأخير العربي)
   async function diagnoseMicHardware() {
-    const alerts = t().alerts;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showSpeechAlert(alerts.noDevice);
+      showSpeechAlertByKey("noDevice", true);
       return;
     }
     try {
@@ -2542,19 +2564,38 @@
       stream.getTracks().forEach(function (track) {
         track.stop();
       });
-      showSpeechAlert(alerts.noDevice);
+      showSpeechAlertByKey("captureFailed", true);
     } catch (err) {
       const errName = err && err.name ? err.name : "";
       if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
-        showSpeechAlert(alerts.denied);
-      } else if (errName === "NotReadableError") {
-        showSpeechAlert(alerts.busyDevice);
+        showSpeechAlertByKey("denied", true);
+      } else if (errName === "NotReadableError" || errName === "AbortError") {
+        showSpeechAlertByKey("busyDevice", true);
       } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
-        showSpeechAlert(alerts.noDevice);
+        showSpeechAlertByKey("noDevice", true);
       } else {
-        showSpeechAlert(alerts.genericAccess);
+        showSpeechAlertByKey("genericAccess", true);
       }
     }
+  }
+
+  function getFriendlySpeechErrorKey(errCode) {
+    if (errCode === "not-allowed") {
+      return "denied";
+    }
+    if (errCode === "service-not-allowed") {
+      return "serviceBlocked";
+    }
+    if (errCode === "network") {
+      return navigator.onLine === false ? "networkOffline" : "networkOnline";
+    }
+    if (errCode === "language-not-supported") {
+      return "langUnsupported";
+    }
+    if (errCode === "aborted") {
+      return "interrupted";
+    }
+    return "fallbackError";
   }
 
   function createFreshRecognition(langCode) {
@@ -2642,14 +2683,10 @@
       updateListeningUI(false, dict.micHintIdle, dict.statusStopped);
       releaseWakeLock();
 
-      if (err === "not-allowed" || err === "service-not-allowed") {
-        showSpeechAlert(dict.alerts.denied);
-      } else if (err === "audio-capture") {
+      if (err === "audio-capture") {
         diagnoseMicHardware();
-      } else if (err === "network") {
-        showSpeechAlert(navigator.onLine ? dict.alerts.networkOnline : dict.alerts.networkOffline);
       } else {
-        showSpeechAlert(dict.alerts.fallbackError.replace("{err}", err));
+        showSpeechAlertByKey(getFriendlySpeechErrorKey(err), true);
       }
     };
 
@@ -2680,6 +2717,7 @@
             } catch (_err2) {
               shouldListen = false;
               updateListeningUI(false, t().micHintIdle, t().statusStopped);
+              showSpeechAlertByKey("startFailed", true);
               releaseWakeLock();
             }
           }
@@ -2688,7 +2726,8 @@
       }
 
       if (!isDemoRunning) {
-        updateListeningUI(false, t().micHintIdle, t().statusReady);
+        const keepStopped = Boolean(activeSpeechAlertKey || consecutiveErrors > 0);
+        updateListeningUI(false, t().micHintIdle, keepStopped ? t().statusStopped : t().statusReady);
         releaseWakeLock();
       }
     };
@@ -2700,14 +2739,12 @@
     const dict = t();
 
     if (!SpeechRecognitionAPI) {
-      showSpeechAlert(dict.alerts.unsupported);
-      speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showSpeechAlertByKey("unsupported", true);
       return;
     }
 
     if (!window.isSecureContext) {
-      showSpeechAlert(dict.alerts.insecure);
-      speechAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showSpeechAlertByKey("insecure", true);
       return;
     }
 
@@ -2748,7 +2785,7 @@
         shouldListen = false;
         isStartingMic = false;
         updateListeningUI(false, t().micHintIdle, t().statusStopped);
-        showSpeechAlert(t().alerts.startFailed);
+        showSpeechAlertByKey("startFailed", true);
       }
     }
   }

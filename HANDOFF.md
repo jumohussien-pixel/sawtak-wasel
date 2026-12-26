@@ -12,20 +12,20 @@ Free, zero-dependency, mobile-first bilingual PWA (`en-US` default + `ar-EG` tog
 ## Modified Files
 - `index.html` — wrapped `.mic-row`/`.mic-meta` for compact mobile Smart Replies dock; aligned `#custom-phrase-input` placeholder.
 - `style.css` — fixed `.speak-display` top clipping, expanded `.captions-panel` under Smart Replies with `1.2` line-height, compact mobile pills/tabs, horizontal `.mic-row` dock, `:focus-visible` on Manage buttons, and larger touch targets.
-- `app.js` — fixed `"emergency contact"`/`"رقم طوارئ"` and `"bag?"`/`"كيس؟"` intent scoring, upgraded Sample Demo sentences, added `#card-editor-overlay` Focus Trap, cleared speaking toast on stop, case-insensitive `My Phrases` dedup, monotonic place-phrase IDs, Undo proxy refresh, dead code cleanup.
+- `app.js` — fixed `"emergency contact"`/`"رقم طوارئ"` and `"bag?"`/`"كيس؟"` intent scoring, upgraded Sample Demo sentences, added `#card-editor-overlay` Focus Trap, cleared speaking toast on stop, case-insensitive `My Phrases` dedup, monotonic place-phrase IDs, Undo proxy refresh, dead code cleanup, and merged PR #1 (`fix/mic-error-messages`) bilingual microphone/speech-recognition error handling (`serviceBlocked`, `captureFailed`, `langUnsupported`, `interrupted`, `showSpeechAlertByKey`, `getFriendlySpeechErrorKey`, no raw `{err}` codes, silent auto-restart fix, language-switch persistence, `Stopped` status preservation).
 - `_worker.js` — added `403` origin guard, `415` JSON check, `/api/health` method guard, `32KB` bounded upstream reads, `5xx` model failover, anti-fake-PII prompt guard.
-- `sw.js` — bumped cache to `sawtak-wasel-v14` and precached `./evidence.html`.
+- `sw.js` — bumped cache to `sawtak-wasel-v15` (precaches `./evidence.html`).
 - `evidence.html` — new judge/reviewer engineering evidence & benchmarks page (EN + Arabic RTL summary).
 - `demo.html`, `docs/video-thumbnail.png`, `sawtak-wasel-demo-v13.mp4`, `sawtak-wasel-demo-v13-en.srt` — new 2:07 1080p live-screen walkthrough video & streaming player.
 - `README.md`, `HANDOFF.md` — full competition-ready documentation dated `25/12/2026`.
 
 ## Latest Commit / Version
-- Production (`main`): `v14` (`sw.js` cache `sawtak-wasel-v14`), commit `dfac6b9` / `14dc757`, live on Cloudflare Pages Production (`46d4ab24-6f36-422e-bbe7-79fabdf6d557` → `https://sawtak-wasel.pages.dev`).
-- Open PR branch: `fix/mic-error-messages` (from `main`, unmerged pending Prelint review) — improved bilingual microphone/speech-recognition error handling in `app.js` (`16/16` error simulations + `12/12` UI/offline + `80/80` local + `20/20` correction passing).
+- Production (`main`): `v15` (`sw.js` cache `sawtak-wasel-v15`), PR #1 merged at `9ec07d6`, `sw.js` bump at `bedae2c`, deployed to Cloudflare Pages Production (`bed980d3-0ae5-4596-a0c1-1449477c7a82` → `https://sawtak-wasel.pages.dev`, `/api/health` `configured: true`, mic error messages verified live).
+- Latest `main` tests: `16/16` mic-error simulations, `11/12` Stage 5 script checks (`12/12` behavioral — sole mismatch was literal assertion on old `sawtak-wasel-v14` string while active cache is `sawtak-wasel-v15`), `80/80` local Smart Quick Replies, `20/20` Stage 3 corrections (`0` wrong changes), secret/policy scan **CLEAN**.
 
 ## Risks
 - Physical phone microphone acoustic testing and external real-user studies have not been run yet (explicitly documented as honest limitations in `evidence.html` and `README.md`).
 - `AGENTS.md` has an external modification left untouched and unstaged.
 
 ## Next Step
-Prelint reviews PR from `fix/mic-error-messages` into `main`. Do not merge or deploy until review is complete.
+`v15` is merged, pushed, and verified live on `https://sawtak-wasel.pages.dev`. Ready for optional owner-side YouTube upload of `sawtak-wasel-demo-v13.mp4`, physical phone microphone testing, and competition submission.

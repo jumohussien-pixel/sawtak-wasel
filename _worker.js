@@ -22,6 +22,8 @@ const MAX_RATE_ENTRIES = 500;
 
 const ipBuckets = new Map();
 
+const ALLOWED_ORIGIN = "https://sawtak-wasel.pages.dev";
+
 function getAllowedOrigin(request) {
   const origin = request.headers.get("Origin") || "";
   if (!origin) {
@@ -29,13 +31,8 @@ function getAllowedOrigin(request) {
   }
   try {
     const u = new URL(origin);
-    if (
-      u.hostname === "sawtak-wasel.pages.dev" ||
-      u.hostname.endsWith(".sawtak-wasel.pages.dev") ||
-      u.hostname === "localhost" ||
-      u.hostname === "127.0.0.1"
-    ) {
-      return origin;
+    if (u.protocol === "https:" && u.hostname === "sawtak-wasel.pages.dev" && !u.port) {
+      return ALLOWED_ORIGIN;
     }
   } catch (_err) {
     return "";
@@ -47,12 +44,17 @@ function buildHeaders(request, extra) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    "Vary": "Origin"
   };
   const allowedOrigin = getAllowedOrigin(request);
   if (allowedOrigin) {
     headers["Access-Control-Allow-Origin"] = allowedOrigin;
-    headers["Vary"] = "Origin";
   }
   if (extra) {
     for (const key of Object.keys(extra)) {
@@ -433,6 +435,10 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
   const activeFetch = fetchImpl || fetch;
 
   if (request.method === "OPTIONS") {
+    const preflightOrigin = request.headers.get("Origin") || "";
+    if (preflightOrigin && !getAllowedOrigin(request)) {
+      return jsonResponse(request, { ok: false, fallback: true, reason: "forbidden_origin" }, 403);
+    }
     return new Response(null, {
       status: 204,
       headers: buildHeaders(request, {
@@ -557,7 +563,6 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
           ok: true,
           configured: true,
           source: "gemini",
-          model,
           intent: validated.intent,
           replies: validated.replies
         },
@@ -575,27 +580,15 @@ export async function handleSmartRepliesRequest(request, env, fetchImpl) {
     fallback: true,
     reason: lastReason
   };
-  if (lastUpstream && lastUpstream.status) {
-    fallbackPayload.upstreamStatus = lastUpstream.status;
-    if (lastUpstream.error) {
-      fallbackPayload.upstreamError = lastUpstream.error;
-    }
-    if (lastUpstream.code) {
-      fallbackPayload.upstreamCode = lastUpstream.code;
-    }
-    if (lastUpstream.model) {
-      fallbackPayload.upstreamModel = lastUpstream.model;
-    }
-  }
   console.error(
     JSON.stringify({
       event: "smart_replies",
       status: "fallback",
       reason: lastReason,
-      upstreamStatus: fallbackPayload.upstreamStatus || null,
-      upstreamError: fallbackPayload.upstreamError || null,
-      upstreamCode: fallbackPayload.upstreamCode || null,
-      upstreamModel: fallbackPayload.upstreamModel || null,
+      upstreamStatus: lastUpstream && lastUpstream.status ? lastUpstream.status : null,
+      upstreamError: lastUpstream && lastUpstream.error ? lastUpstream.error : null,
+      upstreamCode: lastUpstream && lastUpstream.code ? lastUpstream.code : null,
+      upstreamModel: lastUpstream && lastUpstream.model ? lastUpstream.model : null,
       lang: clean.lang,
       ms: Date.now() - startedAt
     })
@@ -614,14 +607,16 @@ export default {
         if (request.method !== "GET" && request.method !== "HEAD") {
           return jsonResponse(request, { ok: false, reason: "method_not_allowed" }, 405);
         }
+        const rawOrigin = request.headers.get("Origin") || "";
+        if (rawOrigin && !getAllowedOrigin(request)) {
+          return jsonResponse(request, { ok: false, reason: "forbidden_origin" }, 403);
+        }
         const configured = Boolean(env && typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim());
         return jsonResponse(
           request,
           {
             ok: true,
-            configured,
-            primaryModel: PRIMARY_MODEL,
-            fallbackModel: FALLBACK_MODEL
+            configured
           },
           200
         );
